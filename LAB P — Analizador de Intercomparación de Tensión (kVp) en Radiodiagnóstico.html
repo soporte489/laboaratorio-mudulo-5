@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LAB P — Analizador de Intercomparación de Tensión (kVp) en Radiodiagnóstico</title>
+    <style>
+        /* ==========================================================================
+           1. MANUAL DE ESTILO E IDENTIDAD VISUAL RADPROCT (MEDICAL WORKSTATION)
+           ========================================================================== */
+        :root {
+            --bg-principal: #F6F4F1;
+            --rojo-radproct: #E63821;
+            --dorado-radproct: #E9BD2B;
+            --negro-tecnico: #292B2D;
+            --verde-validacion: #1B5E20;
+            --blanco: #FFFFFF;
+            --gris-borde: #DEDAD3;
+            --gris-fondo: #FAF9F7;
+            --transicion: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --sombra-suave: 0 4px 12px rgba(41, 43, 45, 0.04);
+            --sombra-elegante: 0 10px 25px rgba(41, 43, 45, 0.06);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Calibri', 'Segoe UI', sans-serif;
+            background-color: var(--bg-principal);
+            color: var(--negro-tecnico);
+            min-height: 100vh;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .contenedor-app {
+            max-width: 1440px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .top-brand {
+            color: var(--rojo-radproct);
+            font-size: 0.85rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: -14px;
+            align-self: flex-start;
+        }
+
+        .encabezado-principal {
+            background-color: var(--blanco);
+            border-radius: 12px;
+            padding: 24px 30px;
+            box-shadow: var(--sombra-suave);
+            border-left: 6px solid var(--rojo-radproct);
+            border-bottom: 2px solid var(--dorado-radproct);
+        }
+
+        .encabezado-principal h1 {
+            font-size: 1.65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: -0.5px;
+        }
+
+        .encabezado-principal h2 {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 2px;
+        }
+
+        /* Selector de Salas Radiológicas */
+        .contenedor-selector-salas {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+        @media (max-width: 768px) { .contenedor-selector-salas { grid-template-columns: 1fr 1fr; } }
+
+        .btn-sala-card {
+            background-color: var(--blanco);
+            border: 2px solid var(--gris-borde);
+            border-radius: 8px;
+            padding: 16px;
+            cursor: pointer;
+            text-align: left;
+            transition: var(--transicion);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            box-shadow: var(--sombra-suave);
+        }
+        .btn-sala-card:hover { border-color: #B2AEA7; transform: translateY(-1px); }
+        .btn-sala-card.activo {
+            border-color: var(--rojo-radproct);
+            box-shadow: 0 0 12px rgba(230, 56, 33, 0.12);
+        }
+        .btn-sala-card h3 { font-size: 0.95rem; text-transform: uppercase; font-weight: bold; color: var(--negro-tecnico); }
+        .btn-sala-card span { font-size: 0.78rem; color: #666; }
+        
+        .badge-mini-status {
+            align-self: flex-start;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.68rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: white;
+            margin-top: 4px;
+        }
+
+        /* Malla Workspace */
+        .malla-dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 24px;
+        }
+        @media (max-width: 1100px) { .malla-dashboard { grid-template-columns: 1fr; } }
+
+        .modulo-card {
+            background-color: var(--blanco);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: var(--sombra-elegante);
+            border: 1px solid var(--gris-borde);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .modulo-card.colspan-2 { grid-column: 1 / -1; }
+
+        .titulo-modulo {
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            font-weight: bold;
+            letter-spacing: 0.3px;
+            border-bottom: 2px solid var(--bg-principal);
+            padding-bottom: 8px;
+            color: var(--negro-tecnico);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* ==========================================================================
+           2. TABLA METROLÓGICA DE DESVIACIONES
+           ========================================================================== */
+        .tabla-datos-kvp {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88rem;
+        }
+        .tabla-datos-kvp th, .tabla-datos-kvp td { padding: 10px 12px; border-bottom: 1px solid var(--gris-borde); text-align: left; }
+        .tabla-datos-kvp th { background: var(--bg-principal); font-weight: bold; text-transform: uppercase; font-size: 0.75rem; }
+        
+        .status-badge-inline {
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+        .st-ok { background: rgba(27, 94, 32, 0.08); color: var(--verde-validacion); }
+        .st-warn { background: rgba(233, 189, 43, 0.12); color: #8A6900; }
+        .st-fail { background: rgba(230, 56, 33, 0.08); color: var(--rojo-radproct); animation: textBlink 1s infinite alternate; }
+
+        /* ==========================================================================
+           3. GRÁFICA VECTORIAL SVG
+           ========================================================================== */
+        .contenedor-grafica-svg {
+            background-color: var(--gris-fondo);
+            border: 1px solid var(--gris-borde);
+            border-radius: 8px;
+            padding: 16px;
+            position: relative;
+        }
+        .svg-canvas { width: 100%; height: auto; display: block; }
+        .svg-limit-line { stroke: var(--rojo-radproct); stroke-width: 1.5; stroke-dasharray: 4 4; }
+        .svg-zero-line { stroke: var(--negro-tecnico); stroke-width: 1.2; }
+        .svg-data-line { stroke: var(--negro-tecnico); stroke-width: 2.5; fill: none; stroke-linejoin: round; }
+        .svg-data-point { fill: var(--blanco); stroke-width: 2.5; cursor: pointer; transition: var(--transicion); }
+        .svg-data-point:hover { r: 7.5; }
+
+        .tooltip-grafica {
+            position: absolute;
+            background-color: var(--negro-tecnico);
+            color: var(--blanco);
+            padding: 6px 10px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            display: none;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        /* ==========================================================================
+           4. CONSOLA DE AUDITORÍA DE FÍSICA MÉDICA
+           ========================================================================== */
+        .consola-tecnica-negra {
+            background-color: var(--negro-tecnico);
+            border-radius: 8px;
+            padding: 18px 22px;
+            color: #BAC2CC;
+            font-size: 0.9rem;
+            line-height: 1.45;
+            border-left: 5px solid var(--rojo-radproct);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            box-shadow: inset 0 4px 10px rgba(0,0,0,0.5);
+        }
+        .consola-tecnica-negra h4 { color: var(--blanco); text-transform: uppercase; font-size: 0.95rem; }
+
+        /* ==========================================================================
+           5. INTERFAZ DE SIMULACIÓN CLÍNICA (INTERACTIVA)
+           ========================================================================== */
+        .contenedor-interactivo-espectro {
+            background-color: var(--gris-fondo);
+            border: 1px solid var(--gris-borde);
+            border-radius: 8px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .control-slider-espectro {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .control-slider-espectro label { font-size: 0.82rem; font-weight: bold; text-transform: uppercase; color: #555; }
+        .control-slider-espectro input[type="range"] { accent-color: var(--rojo-radproct); width: 100%; cursor: pointer; }
+
+        .malla-sim-datos {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            font-size: 0.85rem;
+        }
+        .item-sim-dato { background: white; padding: 10px; border-radius: 6px; border: 1px solid var(--gris-borde); }
+        .item-sim-dato strong { display: block; font-size: 0.7rem; text-transform: uppercase; color: #666; margin-bottom: 2px; }
+
+        /* ==========================================================================
+           6. TRIVIA DE EXAMEN COMPROBACIÓN OPR
+           ========================================================================== */
+        .bloque-opciones-decision { display: flex; flex-direction: column; gap: 8px; }
+        .label-opcion-decision {
+            background-color: var(--gris-fondo);
+            border: 1px solid var(--gris-borde);
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-size: 0.88rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: var(--transicion);
+        }
+        .label-opcion-decision:hover { background-color: #FAF8F5; border-color: #B2AEA7; }
+        .label-opcion-decision input { accent-color: var(--rojo-radproct); }
+
+        .label-opcion-decision.correcta { background-color: rgba(27, 94, 32, 0.05); border-color: var(--verde-validacion); color: var(--verde-validacion); font-weight: bold; }
+        .label-opcion-decision.incorrecta { background-color: rgba(230, 56, 33, 0.05); border-color: var(--rojo-radproct); color: var(--rojo-radproct); }
+
+        .caja-pedagogica-explicacion {
+            padding: 12px 14px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            line-height: 1.4;
+            display: none;
+            background-color: var(--blanco);
+            border-left: 4px solid var(--negro-tecnico);
+        }
+
+        /* Botón de acción */
+        .btn-disparador-oficial {
+            background-color: var(--rojo-radproct);
+            color: var(--blanco);
+            border: none;
+            padding: 14px 28px;
+            font-size: 1rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(230, 56, 33, 0.2);
+            transition: var(--transicion);
+            text-align: center;
+        }
+        .btn-disparador-oficial:hover { background-color: #C72F1A; transform: translateY(-1px); }
+
+        /* ==========================================================================
+           7. INFORME IMPRIMIBLE (REPORTE FORENSE JURÍDICO)
+           ========================================================================== */
+        .seccion-reporte-oculto { display: none; }
+        .documento-acta-impresion {
+            background-color: var(--blanco);
+            border: 2px solid var(--negro-tecnico);
+            border-radius: 4px;
+            padding: 40px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            overflow: hidden;
+            width: 100%;
+        }
+        .documento-acta-impresion::before {
+            content: "Radproct SAFERAY FOR ALL";
+            position: absolute; font-size: 4.2rem; font-weight: 900; color: rgba(41, 43, 45, 0.02);
+            text-transform: uppercase; transform: rotate(-28deg); width: 140%; height: 140%; top: 15%; left: -10%; pointer-events: none; white-space: nowrap;
+        }
+        .documento-acta-impresion h3 { text-align: center; border-bottom: 2px solid var(--negro-tecnico); padding-bottom: 8px; text-transform: uppercase; font-size: 1.25rem; }
+
+        .malla-bloques-informe { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; background-color: var(--gris-fondo); padding: 16px; border-radius: 6px; border: 1px solid var(--gris-borde); font-size: 0.88rem; }
+        .bloque-item-inf strong { display: block; font-size: 0.72rem; text-transform: uppercase; color: #666; }
+        .bloque-item-inf span { font-family: monospace; font-weight: bold; }
+
+        .cuadro-conclusion-reporte-final { border-left: 5px solid var(--rojo-radproct); background-color: var(--bg-principal); padding: 14px; font-size: 0.95rem; font-weight: bold; line-height: 1.4; }
+        .pie-firmas-legal { display: flex; justify-content: space-between; margin-top: 50px; font-family: monospace; font-size: 0.75rem; }
+        .linea-trazado { border-top: 1px solid #000; width: 220px; text-align: center; padding-top: 4px; }
+
+        @media print {
+            body { background: white; padding: 0; color: black; }
+            .top-brand, .encabezado-principal, .contenedor-selector-salas, .malla-dashboard, .btn-disparador-oficial, .documento-acta-impresion button { display: none !important; }
+            .seccion-reporte-oculto { display: flex !important; width: 100%; border: none; box-shadow: none; padding: 0; }
+            .documento-acta-impresion { border: none; padding: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="contenedor-app">
+        <span class="top-brand">Radproct | SAFERAY FOR ALL</span>
+
+        <header class="encabezado-principal">
+            <h1>LAB P — Analizador de Intercomparación de Tensión (kVp)</h1>
+            <h2>Herramienta avanzada de toma de decisiones proporcionales por rango operativo según IAEA TECDOC-1958</h2>
+        </header>
+
+        <section class="contenedor-selector-salas">
+            <button class="btn-sala-card activo" id="btn-sala1" onclick="cambiarSalaOperativa(1)">
+                <h3>Sala 1: RX General</h3>
+                <span>Rango: Espectro completo</span>
+                <div class="badge-mini-status" style="background:var(--verde-validacion);" id="mini-st-1">Aprobada</div>
+            </button>
+            <button class="btn-sala-card" id="btn-sala2" onclick="cambiarSalaOperativa(2)">
+                <h3>Sala 2: Pediatría</h3>
+                <span>Rango Clínico: 45–80 kVp</span>
+                <div class="badge-mini-status" style="background:var(--rojo-radproct);" id="mini-st-2">Restringida</div>
+            </button>
+            <button class="btn-sala-card" id="btn-sala3" onclick="cambiarSalaOperativa(3)">
+                <h3>Sala 3: Urgencias</h3>
+                <span>Rango Clínico: 60–120 kVp</span>
+                <div class="badge-mini-status" style="background:var(--dorado-radproct);" id="mini-st-3">Condicional</div>
+            </button>
+            <button class="btn-sala-card" id="btn-sala4" onclick="cambiarSalaOperativa(4)">
+                <h3>Sala 4: Traumatología</h3>
+                <span>Rango Clínico: 55–80 kVp</span>
+                <div class="badge-mini-status" style="background:var(--verde-validacion);" id="mini-st-4">Aprobada</div>
+            </button>
+        </section>
+
+        <div class="malla-dashboard">
+            
+            <div style="display:flex; flex-direction:column; gap:24px;">
+                
+                <section class="modulo-card">
+                    <div class="titulo-modulo"><span id="lbl-tabla-titulo">Sala 1: Protocolo de Desviaciones kVp</span></div>
+                    <table class="tabla-datos-kvp" id="tabla-registros-kvp">
+                        <thead>
+                            <tr>
+                                <th>kVp Nominal</th>
+                                <th>% Desviación</th>
+                                <th>kVp Real</th>
+                                <th>Límite (±5%)</th>
+                                <th>Dictamen Físico</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            </tbody>
+                    </table>
+                </section>
+
+                <section class="modulo-card">
+                    <div class="titulo-modulo">Curva de Desvío Energético y Dependencia</div>
+                    <div class="contenedor-grafica-svg">
+                        <div class="tooltip-grafica" id="tooltip-svg"></div>
+                        <svg viewBox="0 0 500 240" class="svg-canvas">
+                            <line x1="40" y1="30" x2="460" y2="30" class="svg-limit-line" />
+                            <line x1="40" y1="120" x2="460" y2="120" class="svg-zero-line" />
+                            <line x1="40" y1="210" x2="460" y2="210" class="svg-limit-line" />
+                            
+                            <text x="464" y="34" font-size="8" font-weight="bold" fill="var(--rojo-radproct)">+5% Límite</text>
+                            <text x="464" y="124" font-size="8" font-weight="bold" fill="var(--negro-tecnico)">Nominal</text>
+                            <text x="464" y="214" font-size="8" font-weight="bold" fill="var(--rojo-radproct)">-5% Límite</text>
+                            
+                            <path id="svg-trend-path" class="svg-data-line" d="" />
+                            <g id="svg-group-points"></g>
+                        </svg>
+                    </div>
+                </section>
+
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:24px;">
+                
+                <section class="modulo-card">
+                    <div class="titulo-modulo">Auditoría del Espectro y Tendencia Física</div>
+                    <div class="consola-tecnica-negra" id="consola-comentario-tecnico">
+                        <h4>Filtro de Análisis Estocástico:</h4>
+                        <p>Procesando dataset de calibración de alta tensión...</p>
+                    </div>
+                </section>
+
+                <section class="modulo-card">
+                    <div class="titulo-modulo">Simulador Clínico de Impacto de Haz Real</div>
+                    <div class="contenedor-interactivo-espectro">
+                        <div class="control-slider-espectro">
+                            <label>Tensión Seleccionada en Consola: <span id="lbl-slider-nom" style="font-family:monospace; font-weight:bold; color:var(--rojo-radproct);">60</span> kVp</label>
+                            <input type="range" id="slider-kvp" min="60" max="120" step="20" value="60" oninput="actualizarSimuladorHazClinico(this.value)">
+                        </div>
+                        
+                        <div class="malla-sim-datos">
+                            <div class="item-sim-dato">
+                                <strong>kVp Físico Emitido</strong>
+                                <span id="sim-kvp-real" style="font-family:monospace; font-weight:bold; font-size:1.15rem;">60.5 kVp</span>
+                            </div>
+                            <div class="item-sim-dato">
+                                <strong>Consecuencia en Imagen y Dosis</strong>
+                                <span id="sim-kvp-impacto" style="font-size:0.82rem; color:#444;">Carga balanceada. Calidad de contraste controlada.</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="modulo-card">
+                    <div class="titulo-modulo">Comprobación de Decisiones Proporcionales OPR</div>
+                    <div class="bloque-pregunta-simulador" id="panel-bloque-trivia">
+                        <h4 id="txt-pregunta-trivia">Cargando evaluación...</h4>
+                        <div class="bloque-opciones-decision" id="contenedor-opciones-trivia">
+                            </div>
+                        <div class="caja-pedagogica-explicacion" id="expl-caja-trivia"></div>
+                    </div>
+                </section>
+
+            </div>
+
+            <button class="btn-disparador-oficial colspan-2" onclick="compilarYDesplegarActaDictamenForense()">Validar Decisiones de la Sala y Generar Dictamen Oficial</button>
+
+            <section class="modulo-card colspan-2 seccion-reporte-oculto" id="seccion-reporte-impresion">
+                <div class="documento-acta-impresion">
+                    <h3>RADPROCT | SAFERAY FOR ALL<br><span style="font-size:0.85rem; font-weight:normal; color:#444;">ACTA DE INTERCOMPARACIÓN ESPECTRAL Y DICTAMEN DE OPERACIÓN SEGMENTADA</span></h3>
+                    
+                    <div style="display:flex; justify-content:space-between; font-family:monospace; font-size:0.8rem; color:#444;">
+                        <div>REGISTRO METROLÓGICO: F-QA-KVP-2026</div>
+                        <div>Fecha Cierre: <span id="rep-txt-fecha">-</span></div>
+                    </div>
+
+                    <div class="malla-bloques-informe">
+                        <div class="bloque-item-inf"><strong>Sala Analizada:</strong> <span id="rep-txt-sala">-</span></div>
+                        <div class="bloque-item-inf"><strong>Rango Clínico Declarado:</strong> <span id="rep-txt-rango-clinico">-</span></div>
+                        <div class="bloque-item-inf"><strong>Desviación Máxima Espectral:</strong> <span id="rep-txt-desv-max">-</span></div>
+                        <div class="bloque-item-inf"><strong>Clasificación Operacional Final:</strong> <span id="rep-txt-clasif-final" style="color:var(--rojo-radproct);">-</span></div>
+                        <div class="bloque-item-inf"><strong>Operación Parcial Autorizada:</strong> <span id="rep-txt-op-parcial">-</span></div>
+                        <div class="bloque-item-inf"><strong>Normativa de Referencia:</strong> <span>IAEA TECDOC-1958 Tensión (±5%)</span></div>
+                    </div>
+
+                    <div class="cuadro-conclusion-reporte-final">
+                        <strong>Resolución Metrológica y Plan de Acción de Conservación OPR:</strong><br>
+                        <span style="font-weight:normal; font-size:0.9rem; color:#111;" id="rep-txt-resolucion">
+                            Cargando dictamen legal...
+                        </span>
+                    </div>
+
+                    <div class="pie-firmas-legal">
+                        <div class="linea-trazado">Firma del Oficial OPR Tutor</div>
+                        <div class="linea-trazado" style="border-top-style:dashed;">Sello Recibo Dirección de Radiodiagnóstico</div>
+                    </div>
+
+                    <button class="btn-disparador-oficial" style="align-self:center; width:260px; background-color:var(--negro-tecnico);" onclick="window.print()">Imprimir Acta de Homologación</button>
+                </div>
+            </section>
+
+        </div>
+    </div>
+
+    <script>
+        // ESPECIFICACIONES CRÍTICAS DE ENTRADA PROPORCIONADAS EN EL CONTEXTO
+        const DATASET_SALAS = {
+            1: {
+                nombre: "Sala 1: RX General",
+                rangoUso: "Espectro completo (Sólido)",
+                clasif: "APROBADA",
+                desvMax: "+2.5% (a 120 kVp)",
+                opParcial: "SÍ - Operación Totalmente Habilitada (Espectro Completo Seguro)",
+                datos: [{n:60, d:0.9}, {n:80, d:1.3}, {n:100, d:1.8}, {n:110, d:2.1}, {n:120, d:2.5}],
+                consola: "<strong>COMPORTAMIENTO METROLÓGICO OPTIMIZADO:</strong><br>La Sala 1 presenta una estabilidad sobresaliente en todo su espectro de kilovoltaje. No existen derivas dependientes de la energía ni tendencias alcistas fuera de control. Los desvíos se confinan por debajo de la mitad de la tolerancia del IAEA TECDOC-1958 (Tolerancia $\\pm5\\%$). No se requieren ajustes de carga mecánicos ni informáticos.",
+                resolucion: "Se valida la condición de **CONFORME OPERATIVO TOTAL** para la Sala 1. Los datos demuestran precisión en la modulación del generador de alta frecuencia. El estativo queda habilitado sin restricciones para la agenda completa del hospital.",
+                pregunta: "¿Cuál es la conducta correcta como OPR ante la Sala 1?",
+                opciones: [
+                    {txt: "Aprobar operación completa y agendar control rutinario estándar.", cor: true, expl: "<strong>✔ CORRECTO:</strong> Al estar todos los puntos dentro de la tolerancia estricta del $\\pm5\\%$, el equipo está en condiciones óptimas de operación."},
+                    {txt: "Suspender preventivamente el rango de 120 kVp debido a que muestra un vector ascendente.", cor: false, expl: "<strong>✗ INCORRECTO:</strong> Aunque la tendencia muestra un ligero aumento, el valor absoluto (+2.5%) está muy por debajo del límite de rechazo. Suspenderlo viciaría la operación del hospital de forma innecesaria."}
+                ]
+            },
+            2: {
+                nombre: "Sala 2: Pediatría",
+                rangoUso: "Bajas energías exclusivas (45–80 kVp)",
+                clasif: "APROBADA CON RESTRICCIÓN OPERACIONAL",
+                desvMax: "+7.2% (a 120 kVp)",
+                opParcial: "SÍ - Rango Seguro Restringido Autorizado: ≤ 80 kVp (Tensiones Pediátricas)",
+                datos: [{n:60, d:0.5}, {n:80, d:1.1}, {n:100, d:4.8}, {n:110, d:5.9}, {n:120, d:7.2}],
+                consola: "<strong>DERIVA CRÍTICA DEPENDIENTE DE LA ENERGÍA DETECTADA:</strong><br>Se evidencia un desajuste grave en la rampa de carga del generador de alta tensión a energías elevadas (Excede límite legal alcanzando un $+7.2\\%$ a $120\\,\text{kVp}$).<br><br>• <strong>Razonamiento OPR Experto:</strong> Dado que el rango de uso de esta sala está blindado exclusivamente para **Pediatría (45-80 kVp)** donde el equipo está calibrado (+0.5% y +1.1%), **una suspensión total es un error de gestión**. Se autoriza operación parcial confinada.",
+                resolucion: "Se dicta **APROBACIÓN CONDICIONADA CON RESTRICCIÓN GEOMÉTRICA DE ENERGÍA**. El equipo se prohíbe para técnicas superiores a 80 kVp mediante bloqueo físico en consola. El rango clínico real infantil cumple con el criterio metrológico del TECDOC-1958. Se agenda calibración correctiva en la próxima ventana de mantenimiento menor.",
+                pregunta: "Sabiendo que a 120 kVp la desviación es del +7.2%, ¿por qué se evita la suspensión total en Pediatría?",
+                opciones: [
+                    {txt: "Porque por protocolo de protección infantil, nunca se usan técnicas >80 kVp en esta sala; el fallo ocurre en un rango clínicamente inactivo.", cor: true, expl: "<strong>✔ EXCELENTE RAZONAMIENTO:</strong> Al cruzar los desvíos físicos con el espectro de uso real de la sala, salvaguardamos la continuidad de la atención pediátrica sin comprometer la seguridad radiológica de los niños."},
+                    {txt: "Porque se promedian los valores bajos con los altos logrando una media del +3.9% que entra en norma.", cor: false, expl: "<strong>✗ GRAVE ERROR METROLÓGICO:</strong> Promediar desviaciones sin criterio físico oculta fallas catastróficas locales. El análisis debe ser estricto punto por punto."}
+                ]
+            },
+            3: {
+                nombre: "Sala 3: Urgencias",
+                rangoUso: "Espectro completo crítico (60–120 kVp)",
+                clasif: "CONDICIONAL (Vigilancia Reforzada)",
+                desvMax: "-4.6% (a 120 kVp)",
+                opParcial: "SÍ - Habilitado Espectro Completo Bajo Monitoreo Prioritario de Imagen",
+                datos: [{n:60, d:-1.2}, {n:80, d:-1.8}, {n:100, d:-3.1}, {n:110, d:-3.8}, {n:120, d:-4.6}],
+                consola: "<strong>TENDENCIA SISTEMÁTICA NEGATIVA DETECTADA (HAZ BLANDO):</strong><br>El tomógrafo/estativo muestra un desplazamiento monótono decreciente (el kVp real es menor al nominal). A 120 kVp se aproxima peligrosamente al quiebre de tolerancia de la norma ($-4.6\\%$ frente al límite de $-5.0\\%$).<br><br>• <strong>Impacto Radiobiológico:</strong> Un kVp real deprimido debilita la penetración del haz, endureciendo la absorción en piel (aumento de dosis de entrada) y arriesgando ruido óptico en estructuras gruesas.",
+                resolucion: "Se emite dictamen de **CONDICIONAL EN VIGILANCIA REFORZADA**. Legalmente el equipo cumple por estrecho margen, permitiendo absorber el flujo crítico de urgencias. Se emite orden de servicio obligatoria para reajuste de tablas de compensación en un plazo no mayor a 15 días calendario.",
+                pregunta: "¿Qué implicación clínica tiene la deriva sistemática negativa del -4.6% detectada a 120 kVp?",
+                opciones: [
+                    {txt: "El haz pierde capacidad de penetración, aumentando la absorción de dosis en la piel del paciente y arriesgando ruido óptico en estructuras densas.", cor: true, expl: "<strong>✔ CORRECTO:</strong> Al disminuir el kilovoltaje real, disminuye la energía efectiva del espectro de fotones, incrementando el efecto fotoeléctrico superficial en el paciente."},
+                    {txt: "Aumenta excesivamente el contraste de la imagen impidiendo la visualización de fracturas óseas óptimas.", cor: false, expl: "<strong>✗ INCORRECTO:</strong> Si bien altera ligeramente el contraste, el peligro prioritario en un haz ablandado en urgencias es la subexposición de la placa y el incremento de dosis tisular en piel."}
+                ]
+            },
+            4: {
+                nombre: "Sala 4: Traumatología de Extremidades",
+                rangoUso: "Espectro localizado (55–80 kVp)",
+                clasif: "APROBADA",
+                desvMax: "+1.9% (a 120 kVp)",
+                opParcial: "SÍ - Operación Totalmente Habilitada (Desempeño Excelente)",
+                datos: [{n:60, d:0.2}, {n:80, d:0.8}, {n:100, d:1.2}, {n:110, d:1.5}, {n:120, d:1.9}],
+                consola: "<strong>ESTABILIDAD METROLÓGICA RIGUROSA:</strong><br>La Sala 4 demuestra un control impecable. En su rango de operación real de traumatología (55-80 kVp), los desvíos son marginales e inferiores al $+0.8\\%$. Esto garantiza la perfecta reproducibilidad del índice de exposición necesario para visualizar trazos de fractura finos sin artefactos de ruido de reconstrucción.",
+                resolucion: "Se certifica estatus de **CONFORME OPERATIVO TOTAL**. El sistema de alta tensión responde con precisión lineal excelente en todo el espectro analizado. Se autoriza operación irrestricta rutinaria.",
+                pregunta: "¿Por qué es crítica la reproducibilidad del kVp en traumatología de extremidades?",
+                opciones: [
+                    {txt: "Para garantizar la constancia en el contraste radiográfico, vital para identificar líneas de fractura finas o desprendimientos corticales óseos.", cor: true, expl: "<strong>✔ EXACTO:</strong> Un kilovoltaje estable asegura que la escala de grises y el contraste del tejido óseo contra el blando se mantengan idénticos, evitando falsos negativos."},
+                    {txt: "Para reducir el tiempo de exposición mecánica del tubo a fin de evitar artefactos de movimiento respiratorio.", cor: false, expl: "<strong>✗ INCORRECTO:</strong> En extremidades el movimiento respiratorio no es un factor crítico. La clave reside en la nitidez geométrica y la estabilidad del contraste de atenuación."}
+                ]
+            }
+        };
+
+        let salaActiva = 1;
+
+        // ELEMENTOS DEL HUD Y DOM
+        const uiTablaCuerpo = document.querySelector('#tabla-registros-kvp tbody');
+        const uiConsola = document.getElementById('consola-comentario-tecnico');
+        const uiSlider = document.getElementById('slider-kvp');
+        const uiTooltip = document.getElementById('tooltip-svg');
+        const uiSvgPath = document.getElementById('svg-trend-path');
+        const uiSvgPoints = document.getElementById('svg-group-points');
+
+        // ELEMENTOS DE TRIVIA
+        const uiTxtPregunta = document.getElementById('txt-pregunta-trivia');
+        const uiContenedorOpciones = document.getElementById('contenedor-opciones-trivia');
+        const uiCajaExpl = document.getElementById('expl-caja-trivia');
+
+        // ==========================================================================
+        // PROCESAMIENTO CENTRAL Y RENDERIZADO REACTIVO
+        // ==========================================================================
+        function cargarSalaOperativa(idSala) {
+            salaActiva = idSala;
+            
+            // Actualizar clases de tarjetas de selección superior
+            for(let i=1; i<=4; i++) {
+                document.getElementById(`btn-sala${i}`).classList.remove('activo');
+            }
+            document.getElementById(`btn-sala${idSala}`).classList.add('activo');
+
+            const salaConfig = DATASET_SALAS[idSala];
+            document.getElementById('lbl-tabla-titulo').textContent = `${salaConfig.nombre}: Protocolo de Desviaciones kVp`;
+
+            // 1. Renderizar filas analíticas de la tabla metrológica
+            uiTablaCuerpo.innerHTML = "";
+            salaConfig.datos.forEach(d => {
+                const kvpReal = d.n * (1 + (d.d / 100));
+                let badgeClase = "st-ok";
+                let dictamen = "Conforme";
+
+                if (Math.abs(d.d) > 5.0) {
+                    badgeClase = "st-fail";
+                    dictamen = "No Cumple";
+                } else if (Math.abs(d.d) >= 4.0) {
+                    badgeClase = "st-warn";
+                    dictamen = "Alerta Límite";
+                }
+
+                const fila = document.createElement('tr');
+                fila.innerHTML = `
+                    <td><strong>${d.n} kVp</strong></td>
+                    <td style="font-family:monospace; font-weight:600; color:${d.d < 0 ? 'blue' : 'var(--rojo-radproct)'};">${d.d > 0 ? '+' : ''}${d.d}%</td>
+                    <td style="font-family:monospace;">${kvpReal.toFixed(1)} kVp</td>
+                    <td>±5.0%</td>
+                    <td><span class="status-badge-inline ${badgeClase}">${dictamen}</span></td>
+                `;
+                uiTablaCuerpo.appendChild(fila);
+            });
+
+            // 2. Desplegar comentarios de Física Médica en la terminal
+            uiConsola.innerHTML = `<h4>Filtro de Análisis Estocástico - ${salaConfig.nombre}:</h4><p>${salaConfig.consola}</p>`;
+
+            // 3. Re-trazar gráfica vectorial SVG
+            trazarGraficaDesviacionSVG(salaConfig.datos);
+
+            // 4. Resetear e inyectar el módulo interactivo de trivia OPR de la sala
+            cargarModuloTriviaOPR(salaConfig);
+
+            // 5. Forzar actualización del simulador de impacto de haz
+            actualizarSimuladorHazClinico(uiSlider.value);
+        }
+
+        // ==========================================================================
+        // MOTOR GRÁFICO VECTORIAL (SVG COORDINATE TRANSFORM)
+        // ==========================================================================
+        function trazarGraficaDesviacionSVG(datos) {
+            const xMin = 40, xMax = 460;
+            const yCenter = 120; // 0% Desviación centrado exacto
+            const escalaY = 18;  // 18 píxeles por cada 1% de desviación
+
+            function obtenerCoordenadas(index, desv) {
+                const cx = xMin + (index / (datos.length - 1)) * (xMax - xMin);
+                const cy = yCenter - (desv * escalaY);
+                return { cx, cy };
+            }
+
+            let pathD = "";
+            uiSvgPoints.innerHTML = "";
+
+            datos.forEach((d, idx) => {
+                const { cx, cy } = obtenerCoordenadas(idx, d.d);
+
+                if (idx === 0) pathD += `M ${cx} ${cy}`;
+                else pathD += ` L ${cx} ${cy}`;
+
+                let colorPunto = "var(--verde-validacion)";
+                if (Math.abs(d.d) > 5.0) colorPunto = "var(--rojo-radproct)";
+                else if (Math.abs(d.d) >= 4.0) colorPunto = "var(--dorado-radproct)";
+
+                uiSvgPoints.innerHTML += `
+                    <circle cx="${cx}" cy="${cy}" r="5.5" class="svg-data-point" 
+                            style="stroke:${colorPunto}; fill:white;"
+                            data-kvp="${d.n}" data-desv="${d.d}" data-idx="${idx}"
+                            onmouseover="abrirTooltipGrafica(event)" onmouseout="cerrarTooltipGrafica()">
+                    </circle>
+                    <text x="${cx - 10}" y="234" font-size="8" font-weight="bold" fill="#666">${d.n}kV</text>
+                `;
+            });
+
+            uiSvgPath.setAttribute('d', pathD);
+        }
+
+        window.abrirTooltipGrafica = function(e) {
+            const circle = e.target;
+            const kvp = circle.getAttribute('data-kvp');
+            const desv = parseFloat(circle.getAttribute('data-desv'));
+            
+            uiTooltip.innerHTML = `<strong>Tensión: ${kvp} kVp</strong><br>Desvío: ${desv > 0 ? '+' : ''}${desv}%<br>Estatus: ${Math.abs(desv) > 5 ? 'Fuera de norma' : 'Dentro de límite'}`;
+            uiTooltip.style.display = "block";
+            uiTooltip.style.left = `${circle.cx.baseVal.value + 12}px`;
+            uiTooltip.style.top = `${circle.cy.baseVal.value - 24}px`;
+        };
+
+        window.cerrarTooltipGrafica = function() { uiTooltip.style.display = "none"; };
+
+        // ==========================================================================
+        // SIMULADOR CLÍNICO INTERACTIVO DE HAZ REAL
+        // ==========================================================================
+        window.actualizarSimuladorHazClinico = function(kvpNominal) {
+            document.getElementById('lbl-slider-nom').textContent = kvpNominal;
+            
+            const salaConfig = DATASET_SALAS[salaActiva];
+            const puntoDato = salaConfig.datos.find(d => d.n == kvpNominal);
+            
+            if(!puntoDato) return;
+
+            const kvpRealCalculado = kvpNominal * (1 + (puntoDato.d / 100));
+            document.getElementById('sim-kvp-real').textContent = `${kvpRealCalculado.toFixed(1)} kVp`;
+
+            const uiImpactoText = document.getElementById('sim-kvp-impacto');
+
+            // Determinar comportamiento físico-clínico del haz interactivo
+            if (salaActiva === 2 && kvpNominal >= 100) {
+                uiImpactoText.innerHTML = `<span style="color:var(--rojo-radproct); font-weight:bold;">¡CRÍTICO fuera de norma!</span> El exceso de +7.2% incrementa la energía efectiva degradando de forma drástica el contraste de tejidos blandos pediátricos. <em style="color:var(--rojo-radproct);">Rango prohibido por OPR.</em>`;
+            } else if (salaActiva === 3 && kvpNominal === 120) {
+                uiImpactoText.innerHTML = `<span style="color:#A88103; font-weight:bold;">Haz Ablandado de Peligro:</span> Un desvío de -4.6% disminuye drásticamente la penetración de los rayos X, multiplicando la dosis absorbida en piel del paciente de urgencias.`;
+            } else {
+                uiImpactoText.innerHTML = `<span style="color:var(--verde-validacion); font-weight:bold;">Haz Estable Optimizado:</span> Relación de atenuación Compton/Fotoeléctrica balanceada bajo criterio ALARA. Calidad diagnóstica certificada.`;
+            }
+        }
+
+        // ==========================================================================
+        // COMPONENTE DE EVALUACIÓN PEDAGÓGICA (TRIVIA DINÁMICA)
+        // ==========================================================================
+        function cargarModuloTriviaOPR(salaConfig) {
+            uiCajaExpl.style.display = "none";
+            uiTxtPregunta.textContent = salaConfig.pregunta;
+            uiContenedorOpciones.innerHTML = "";
+
+            salaConfig.opciones.forEach((opt, idx) => {
+                uiContenedorOpciones.innerHTML += `
+                    <label class="label-opcion-decision">
+                        <input type="radio" name="trivia-opt" value="${idx}" onclick="evaluarRespuestaTriviaOPR(${idx}, ${opt.cor})">
+                        <span>${opt.txt}</span>
+                    </label>
+                `;
+            });
+        }
+
+        window.evaluarRespuestaTriviaOPR = function(indexSeleccionado, esCorrecto) {
+            const radios = document.querySelectorAll('input[name="trivia-opt"]');
+            radios.forEach(r => r.disabled = true); // Congelar opciones
+
+            const salaConfig = DATASET_SALAS[salaActiva];
+            const opcionNodo = radios[indexSeleccionado].parentElement;
+
+            if (esCorrecto) {
+                opcionNodo.className = "label-opcion-decision correcta";
+            } else {
+                opcionNodo.className = "label-opcion-decision incorrecta";
+                // Resaltar la opción válida internacional
+                radios.forEach(r => {
+                    if (salaConfig.opciones[r.value].cor) r.parentElement.className = "label-opcion-decision correcta";
+                });
+            }
+
+            uiCajaExpl.innerHTML = salaConfig.opciones[indexSeleccionado].expl;
+            uiCajaExpl.style.display = "block";
+        }
+
+        // ==========================================================================
+        // GENERADOR DE ACTA JURÍDICA FORMAL DE NO CONFORMIDAD/APROBACIÓN
+        // ==========================================================================
+        function compilarYDesplegarActaDictamenForense() {
+            const chkTrivia = document.querySelector('input[name="trivia-opt"]:checked');
+            if(!chkTrivia) {
+                alert("EVALUACIÓN REQUERIDA: Resuelva la comprobación de decisiones OPR del panel inferior antes de visar el acta oficial.");
+                return;
+            }
+
+            const salaConfig = DATASET_SALAS[salaActiva];
+
+            // Rellenar campos del reporte formal
+            document.getElementById('rep-txt-fecha').textContent = new Date().toLocaleString('es-ES');
+            document.getElementById('rep-txt-sala').textContent = salaConfig.nombre;
+            document.getElementById('rep-txt-rango-clinico').textContent = salaConfig.rangoUso;
+            document.getElementById('rep-txt-desv-max').textContent = salaConfig.desvMax;
+            document.getElementById('rep-txt-clasif-final').textContent = salaConfig.clasif;
+            document.getElementById('rep-txt-op-parcial').textContent = salaConfig.opParcial;
+            document.getElementById('rep-txt-resolucion').innerHTML = salaConfig.resolucion;
+
+            // Exponer bloque de impresión
+            const panelActa = document.getElementById('seccion-reporte-impresion');
+            panelActa.style.display = "flex";
+            window.scrollTo({ top: panelActa.offsetTop - 20, behavior: 'smooth' });
+        }
+
+        // PROGRAMA CENTRAL DE ENTRADA (BOOTSTRAP)
+        document.addEventListener('DOMContentLoaded', () => {
+            cargarSalaOperativa(1);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LAB N — Control de Calidad en Mamografía: Tendencia de DGM y Protección del Tamizaje</title>
+    <style>
+        /* ==========================================================================
+           1. ARQUITECTURA DE ESTILOS E IDENTIDAD VISUAL RADPROCT (WORKSTATION QA)
+           ========================================================================== */
+        :root {
+            --bg-principal: #F6F4F1;
+            --rojo-radproct: #E63821;
+            --dorado-radproct: #E9BD2B;
+            --negro-tecnico: #292B2D;
+            --verde-validacion: #1B5E20;
+            --blanco: #FFFFFF;
+            --gris-borde: #DEDAD3;
+            --gris-fondo: #FAF9F7;
+            --transicion: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --sombra-suave: 0 4px 12px rgba(41, 43, 45, 0.04);
+            --sombra-elegante: 0 10px 25px rgba(41, 43, 45, 0.06);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Calibri', 'Segoe UI', sans-serif;
+            background-color: var(--bg-principal);
+            color: var(--negro-tecnico);
+            min-height: 100vh;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .contenedor-app {
+            max-width: 1440px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .top-brand {
+            color: var(--rojo-radproct);
+            font-size: 0.85rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: -14px;
+            align-self: flex-start;
+        }
+
+        .encabezado-principal {
+            background-color: var(--blanco);
+            border-radius: 12px;
+            padding: 24px 30px;
+            box-shadow: var(--sombra-suave);
+            border-left: 6px solid var(--rojo-radproct);
+            border-bottom: 2px solid var(--dorado-radproct);
+        }
+
+        .encabezado-principal h1 {
+            font-size: 1.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: -0.5px;
+        }
+
+        .encabezado-principal h2 {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 2px;
+        }
+
+        /* Malla Grid del Dashboard */
+        .malla-dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 24px;
+        }
+        @media (max-width: 1250px) { .malla-dashboard { grid-template-columns: 1fr; } }
+
+        .modulo-card {
+            background-color: var(--blanco);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: var(--sombra-elegante);
+            border: 1px solid var(--gris-borde);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .modulo-card.colspan-2 { grid-column: 1 / -1; }
+        @media (max-width: 1250px) { .modulo-card.colspan-2 { grid-column: auto; } }
+
+        .titulo-modulo {
+            font-size: 1.15rem;
+            text-transform: uppercase;
+            font-weight: bold;
+            letter-spacing: 0.3px;
+            border-bottom: 2px solid var(--bg-principal);
+            padding-bottom: 8px;
+            color: var(--negro-tecnico);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* ==========================================================================
+           2. COMPONENTE 1: PANEL TÉCNICO INICIAL
+           ========================================================================== */
+        .malla-tarjetas-parametros {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 12px;
+        }
+        .tarjeta-param-item {
+            background-color: var(--gris-fondo);
+            border: 1px solid var(--gris-borde);
+            border-radius: 8px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            transition: var(--transicion);
+        }
+        .tarjeta-param-item strong { font-size: 0.72rem; text-transform: uppercase; color: #666; }
+        .tarjeta-param-item span { font-family: monospace; font-size: 1.25rem; font-weight: bold; }
+
+        .badge-estado-operacional {
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            text-align: center;
+            color: var(--blanco);
+            transition: var(--transicion);
+        }
+        .st-verde { background-color: var(--verde-validacion); box-shadow: 0 0 10px rgba(27,94,32,0.15); }
+        .st-dorado { background-color: var(--dorado-radproct); color: var(--negro-tecnico); box-shadow: 0 0 10px rgba(233,189,43,0.15); }
+        .st-rojo { background-color: var(--rojo-radproct); box-shadow: 0 0 15px rgba(230,56,33,0.3); animation: blinkAlarma 1s infinite alternate; }
+
+        @keyframes blinkAlarma {
+            0% { box-shadow: 0 0 4px var(--rojo-radproct); filter: brightness(1); }
+            100% { box-shadow: 0 0 16px var(--rojo-radproct); filter: brightness(1.15); }
+        }
+
+        /* ==========================================================================
+           3. COMPONENTE 2: TABLA MENSUAL DE DGM
+           ========================================================================== */
+        .tabla-contenedor-scroll {
+            max-height: 380px;
+            overflow-y: auto;
+            border: 1px solid var(--gris-borde);
+            border-radius: 8px;
+        }
+        .tabla-qa-mamografica {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88rem;
+            text-align: left;
+        }
+        .tabla-qa-mamografica th, .tabla-qa-mamografica td { padding: 9px 12px; border-bottom: 1px solid var(--gris-borde); }
+        .tabla-qa-mamografica th { background: var(--bg-principal); font-weight: bold; text-transform: uppercase; font-size: 0.75rem; position: sticky; top: 0; z-index: 5; }
+        
+        .row-normal { background-color: transparent; }
+        .row-alerta { background-color: rgba(233, 189, 43, 0.08) !important; color: #8A6900; font-weight: 600; }
+        .row-critica { background-color: rgba(230, 56, 33, 0.05) !important; color: var(--rojo-radproct); font-weight: 600; animation: flagBlink 1.5s infinite alternate; }
+
+        @keyframes flagBlink {
+            0% { background-color: rgba(230, 56, 33, 0.02); }
+            100% { background-color: rgba(230, 56, 33, 0.08); }
+        }
+
+        /* ==========================================================================
+           4. COMPONENTE 3: GRÁFICA DE TENDENCIA (SVG ENGINE)
+           ========================================================================== */
+        .contenedor-grafica-vectorial {
+            background-color: var(--gris-fondo);
+            border: 1px solid var(--gris-borde);
+            border-radius: 8px;
+            padding: 16px;
+            position: relative;
+        }
+        .svg-grafica-mammo { width: 100%; height: auto; display: block; }
+        
+        /* Líneas límites metrológicos */
+        .svg-limite-critico { stroke: var(--rojo-radproct); stroke-width: 2; }
+        .svg-alerta-preventiva { stroke: var(--dorado-radproct); stroke-width: 1.5; stroke-dasharray: 6 3; }
+        .svg-alerta-temprana { stroke: var(--negro-tecnico); stroke-width: 1; stroke-dasharray: 4 4; }
+        .svg-linea-tendencia { stroke: var(--rojo-radproct); stroke-width: 2.5; fill: none; stroke-linejoin: round; stroke-linecap: round; transition: d 0.5s ease-out; }
+        
+        .svg-punto-nodo { fill: var(--blanco); stroke: var(--rojo-radproct); stroke-width: 2.5; cursor: pointer; transition: var(--transicion); }
+        .svg-punto-nodo:hover { fill: var(--rojo-radproct); r: 7.5; }
+        .svg-punto-nodo.nd-alerta { stroke: var(--dorado-radproct); }
+        .svg-punto-nodo.nd-alerta:hover { fill: var(--dorado-radproct); }
+
+        /* Tooltip flotante interno */
+        .tooltip-flotante-mammo {
+            position: absolute;
+            background-color: var(--negro-tecnico);
+            color: var(--blanco);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            pointer-events: none;
+            display: none;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            z-index: 100;
+            line-height: 1.3;
+        }
+
+        /* ==========================================================================
+           5. COMPONENTE 4: MOTOR AUTOMÁTICO DE ANÁLISIS (TERMINAL)
+           ========================================================================== */
+        .consola-analisis-mammo {
+            background-color: var(--negro-tecnico);
+            border-radius: 8px;
+            padding: 16px 20px;
+            color: #BAC2CC;
+            font-size: 0.9rem;
+            line-height: 1.45;
+            border-left: 5px solid var(--rojo-radproct);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            box-shadow: inset 0 4px 10px rgba(0,0,0,0.5);
+        }
+        .consola-analisis-mammo h4 { color: var(--blanco); text-transform: uppercase; font-size: 0.95rem; letter-spacing: 0.5px; }
+
+        /* ==========================================================================
+           6. COMPONENTE 5: CALCULADORA DE IMPACTO POBLACIONAL
+           ========================================================================== */
+        .panel-impacto-poblacional {
+            display: grid;
+            grid-template-columns: 1fr 1.4fr;
+            gap: 16px;
+            background-color: var(--gris-fondo);
+            border: 1px solid var(--gris-borde);
+            border-radius: 8px;
+            padding: 16px;
+        }
+        @media (max-width: 550px) { .panel-impacto-poblacional { grid-template-columns: 1fr; } }
+
+        .matriz-siluetas-humanas {
+            background-color: #E2DDD5;
+            border-radius: 6px;
+            padding: 14px;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            align-content: center;
+            justify-items: center;
+            min-height: 150px;
+        }
+        .icono-silueta-paciente { width: 24px; height: 32px; fill: #A4A199; transition: var(--transicion); }
+        .icono-silueta-paciente.afectada { fill: var(--rojo-radproct); filter: drop-shadow(0 0 3px rgba(230,56,33,0.4)); }
+        .icono-silueta-paciente.prevenida { fill: var(--verde-validacion); }
+
+        .panel-contador-acumulativo {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 6px;
+        }
+        .num-grande-contador { font-family: monospace; font-size: 2.2rem; font-weight: 900; color: var(--rojo-radproct); }
+
+        /* Barras analíticas */
+        .barra-exceso-track { background: #CCC9BF; height: 10px; border-radius: 5px; overflow: hidden; position: relative; margin-top: 4px; }
+        .barra-exceso-fill { height: 100%; width: 0%; transition: width 0.5s ease-out; background-color: var(--rojo-radproct); }
+
+        /* ==========================================================================
+           7. COMPONENTE 6: PANEL DE DECISIONES INTERACTIVAS OPR
+           ========================================================================== */
+        .bloque-pregunta-simulador {
+            background-color: var(--gris-fondo);
+            border: 1px solid var(--gris-borde);
+            border-radius: 8px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .bloque-pregunta-simulador h4 { font-size: 0.95rem; text-transform: uppercase; color: var(--negro-tecnico); }
+        .malla-opciones-bloque { display: flex; flex-direction: column; gap: 8px; }
+        
+        .opcion-control-label {
+            background-color: var(--blanco);
+            border: 1px solid var(--gris-borde);
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: var(--transicion);
+        }
+        .opcion-control-label:hover { background-color: #FAF8F5; border-color: #B2AEA7; }
+        .opcion-control-label input { accent-color: var(--rojo-radproct); cursor: pointer; }
+
+        .opcion-control-label.correcta { background-color: rgba(27, 94, 32, 0.05); border-color: var(--verde-validacion); color: var(--verde-validacion); font-weight: bold; }
+        .opcion-control-label.incorrecta { background-color: rgba(230, 56, 33, 0.05); border-color: var(--rojo-radproct); color: var(--rojo-radproct); }
+
+        .caja-pedagogica-explicacion {
+            padding: 12px 14px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            line-height: 1.4;
+            display: none;
+            background-color: var(--blanco);
+            border-left: 4px solid var(--negro-tecnico);
+        }
+
+        /* ==========================================================================
+           8. COMPONENTE 7: SIMULADOR DE ACCIONES PREVENTIVAS (INTERACTIVO)
+           ========================================================================== */
+        .malla-controles-ajustes-preventivos {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 10px;
+        }
+        .btn-ajuste-preventivo {
+            background-color: var(--gris-fondo);
+            border: 1px solid var(--gris-borde);
+            padding: 10px 12px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: var(--transicion);
+            text-align: left;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .btn-ajuste-preventivo:hover { background-color: #EEECE6; border-color: #B2AEA7; }
+        .btn-ajuste-preventivo.aplicado { background-color: rgba(27, 94, 32, 0.08); border-color: var(--verde-validacion); color: var(--verde-validacion); }
+
+        /* ==========================================================================
+           9. MÓDULO DE ENSEÑANZA CLÍNICA Y ACADÉMICA
+           ========================================================================== */
+        .bloque-ensenanza-clinica {
+            background-color: rgba(233, 189, 43, 0.04);
+            border: 1px solid var(--dorado-radproct);
+            border-radius: 8px;
+            padding: 16px;
+            font-size: 0.9rem;
+            line-height: 1.45;
+        }
+
+        /* Botón de acción principal */
+        .btn-disparador-central {
+            background-color: var(--rojo-radproct);
+            color: var(--blanco);
+            border: none;
+            padding: 16px 32px;
+            font-size: 1.05rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(230, 56, 33, 0.2);
+            transition: var(--transicion);
+            text-align: center;
+        }
+        .btn-disparador-central:hover { background-color: #C72F1A; transform: translateY(-1px); box-shadow: 0 6px 16px rgba(230, 56, 33, 0.3); }
+
+        /* ==========================================================================
+           10. COMPONENTE 9: GENERADOR DE INFORME IMPRIMIBLE (REPORTE OFICIAL)
+           ========================================================================== */
+        .seccion-reporte-oculto { display: none; }
+
+        .documento-acta-impresion {
+            background-color: var(--blanco);
+            border: 2px solid var(--negro-tecnico);
+            border-radius: 4px;
+            padding: 40px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            overflow: hidden;
+            width: 100%;
+        }
+
+        /* Marca de Agua Oficial Forense */
+        .documento-acta-impresion::before {
+            content: "Radproct SAFERAY FOR ALL";
+            position: absolute;
+            font-size: 4.2rem;
+            font-weight: 900;
+            color: rgba(41, 43, 45, 0.02);
+            text-transform: uppercase;
+            transform: rotate(-28deg);
+            width: 140%;
+            height: 140%;
+            top: 15%;
+            left: -10%;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        .documento-acta-impresion h3 {
+            font-size: 1.3rem;
+            text-align: center;
+            border-bottom: 2px solid var(--negro-tecnico);
+            padding-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .malla-bloques-informe {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            background-color: var(--gris-fondo);
+            padding: 16px;
+            border-radius: 6px;
+            border: 1px solid var(--gris-borde);
+            font-size: 0.88rem;
+        }
+        @media (max-width: 850px) { .malla-bloques-informe { grid-template-columns: 1fr 1fr; } }
+        .bloque-item-inf strong { display: block; font-size: 0.72rem; text-transform: uppercase; color: #666; }
+        .bloque-item-inf span { font-family: monospace; font-weight: bold; }
+
+        .cuadro-conclusion-reporte-final {
+            border-left: 5px solid var(--rojo-radproct);
+            background-color: var(--bg-principal);
+            padding: 14px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            line-height: 1.4;
+        }
+
+        .pie-firmas-legal {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 50px;
+            font-family: monospace;
+            font-size: 0.75rem;
+        }
+        .linea-trazado { border-top: 1px solid #000; width: 220px; text-align: center; padding-top: 4px; }
+
+        /* ==========================================================================
+           11. HOJA DE ESTILOS CSS EXCLUSIVA PARA IMPRESIÓN (MEDIA PRINT)
+           ========================================================================== */
+        @media print {
+            body { background: white; padding: 0; color: black; }
+            .top-brand, .encabezado-principal, .malla-dashboard, .btn-disparador-central, .documento-acta-impresion button {
+                display: none !important;
+            }
+            .seccion-reporte-oculto { display: flex !important; width: 100%; border: none; box-shadow: none; padding: 0; }
+            .documento-acta-impresion { border: none; padding: 0; }
+            .malla-bloques-informe { background-color: #F5F5F5 !important; -webkit-print-color-adjust: exact; }
+            .cuadro-conclusion-reporte-final { background-color: #EAEAEA !important; -webkit-print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="contenedor-app">
+        <span class="top-brand">Radproct | SAFERAY FOR ALL</span>
+
+        <header class="encabezado-principal">
+            <h1>LAB N — Control de Calidad en Mamografía: Tendencia de DGM y Protección del Tamizaje</h1>
+            <h2>Plataforma OPR de análisis prospectivo poblacional y aseguramiento de calidad</h2>
+        </header>
+
+        <div class="malla-dashboard">
+            
+            <div style="display:flex; flex-direction:column; gap:24px;">
+                
+                <section class="modulo-card">
+                    <div class="titulo-modulo">1. Especificaciones Metrológicas y Estado Actual</div>
+                    <div class="malla-tarjetas-parametros">
+                        <div class="tarjeta-param-item">
+                            <strong>Límite TECDOC</strong>
+                            <span style="color:var(--negro-tecnico);">2.00 mGy</span>
+                        </div>
+                        <div class="tarjeta-param-item">
+                            <strong>DGM Máxima Anual</strong>
+                            <span style="color:var(--rojo-radproct);" id="txt-dgm-max">2.18 mGy</span>
+                        </div>
+                        <div class="tarjeta-param-item">
+                            <strong>% Rebase Límite</strong>
+                            <span style="color:var(--rojo-radproct);" id="txt-rebase-pct">109.0 %</span>
+                        </div>
+                        <div class="tarjeta-param-item">
+                            <strong>Tendencia Inicial</strong>
+                            <span style="color:#A88103;">Deriva Alcista</span>
+                        </div>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+                        <span style="font-size:0.82rem; font-weight:bold; text-transform:uppercase; color:#666;">8. Clasificación Operacional del Equipo:</span>
+                        <div class="badge-estado-operacional st-rojo" id="lbl-estado-equipo">Suspendido para Tamizaje</div>
+                    </div>
+                </section>
+
+                <section class="modulo-card">
+                    <div class="titulo-modulo">2. Historial de Telemetría Mensual Colectada (250 estudios/mes)</div>
+                    <div class="tabla-contenedor-scroll">
+                        <table class="tabla-qa-mamografica" id="tabla-datos-dgm">
+                            <thead>
+                                <tr>
+                                    <th>Mes de Control</th>
+                                    <th>DGM Promedio</th>
+                                    <th>% del Límite</th>
+                                    <th>Estatus Técnico</th>
+                                    <th>Interpretación Operacional</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="modulo-card">
+                    <div class="titulo-modulo">10. Núcleo de Mentoría Radiobiológica y ALARA</div>
+                    <div class="bloque-ensenanza-clinica">
+                        <strong>¿Por qué la Dosis Glandular Media (DGM) es crítica en el tamizaje?</strong>
+                        <p style="margin-top:6px; color:#444; font-size:0.86rem; line-height:1.4;">
+                            El tejido glandular mamario presenta uno de los factores de ponderación tisular ($w_T = 0.12$) más altos del sistema de protección radiológica del CIPR debido a su susceptibilidad a la inducción de carcinogénesis estocástica. En cohortes de tamizaje de pacientes sanas, pequeños incrementos acumulativos innecesarios de dosis destruyen el balance beneficio-riesgo del programa epidemiológico.
+                        </p>
+                        <div style="margin-top:8px; border-top:1px solid var(--gris-borde); padding-top:6px; font-weight:bold; color:var(--verde-validacion);" id="txt-ensenanza-caso">
+                            Análisis Preventivo: Si se actuaba tempranamente en Mayo, se mitigaba el exceso colectivo poblacional.
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:24px;">
+                
+                <section class="modulo-card">
+                    <div class="titulo-modulo">3. Curva de Deriva Prospectiva y Umbrales de Control</div>
+                    <div class="contenedor-grafica-vectorial">
+                        <div class="tooltip-flotante-mammo" id="tooltip-mammo"></div>
+                        <svg viewBox="0 0 540 260" class="svg-grafica-mammo" id="svg-lienzo-mammo">
+                            <g id="svg-g-ejes"></g>
+                            <line x1="45" y1="50" x2="480" y2="50" class="svg-limite-critico" />
+                            <line x1="45" y1="90" x2="480" y2="90" class="svg-alerta-preventiva" />
+                            <line x1="45" y1="130" x2="480" y2="130" class="svg-alerta-temprana" />
+                            
+                            <text x="484" y="54" font-size="9" font-weight="bold" fill="var(--rojo-radproct)">Límite (2.0 mGy)</text>
+                            <text x="484" y="94" font-size="9" font-weight="bold" fill="#A88103">Alerta 90% (1.8 mGy)</text>
+                            <text x="484" y="134" font-size="9" font-weight="bold" fill="#292B2D">Alerta 80% (1.6 mGy)</text>
+
+                            <path id="svg-path-dgm" class="svg-linea-tendencia" d="" />
+                            <g id="svg-g-puntos"></g>
+                        </svg>
+                    </div>
+                </section>
+
+                <section class="modulo-card">
+                    <div class="titulo-modulo">4. Terminal de Diagnóstico de Sistemas Interno</div>
+                    <div class="consola-analisis-mammo">
+                        <h4>Filtros Estadísticos de Optimización Escalada:</h4>
+                        <p id="txt-consola-mammo">Iniciando escaneo de desvíos en la rampa de carga del AEC...</p>
+                    </div>
+                </section>
+
+                <section class="modulo-card">
+                    <div class="titulo-modulo">5. Cuantificación de Impacto Clínico Colectivo</div>
+                    <div class="panel-impacto-poblacional">
+                        <div class="matriz-siluetas-humanas" id="contenedor-siluetas">
+                            </div>
+                        <div class="panel-contador-acumulativo">
+                            <span style="font-size:0.75rem; font-weight:bold; color:#666; text-transform:uppercase;">Pacientes Sobreexpuestas:</span>
+                            <div class="num-grande-contador" id="txt-pacientes-afectadas">0</div>
+                            <span style="font-size:0.75rem; font-weight:bold; color:#666; text-transform:uppercase; margin-top:4px;">Exceso de Dosis Colectiva Poblacional:</span>
+                            <div style="font-size:1.1rem; font-weight:bold; font-family:monospace;" id="txt-exceso-colectivo">0.00 mGy-persona</div>
+                            <div class="barra-exceso-track"><div class="barra-exceso-fill" id="w-fill-exceso"></div></div>
+                        </div>
+                    </div>
+                    <p style="font-size:0.82rem; line-height:1.3; color:#555; background:#FFF; padding:6px; border-radius:4px; border:1px dashed var(--gris-borde);">
+                        * <strong>Nota de Seguridad Colectiva:</strong> Cada mes fuera de tolerancia implica cientos de pacientes sobreexpuestas innecesariamente, mermando la resiliencia del cribado de salud pública.
+                    </p>
+                </section>
+
+                <section class="modulo-card">
+                    <div class="titulo-modulo">7. Simulación de Intervenciones Clínicas Preventivas</div>
+                    <p style="font-size:0.84rem; color:#555; margin-top:-8px;">Ajusta los parámetros de ingeniería del mamógrafo para observar de forma predictiva cómo la acción preventiva oportuna protege a la población a diferencia de la suspensión reactiva.</p>
+                    <div class="malla-controles-ajustes-preventivos">
+                        <button class="btn-ajuste-preventivo" data-ajuste="aec" onclick="alternarAjustePreventivo(this)">Reajustar AEC (Tablas de Espesor)<span class="chk"></span></button>
+                        <button class="btn-ajuste-preventivo" data-ajuste="filtro" onclick="alternarAjustePreventivo(this)">Calibrar Filtración Adicional (Rh/Ag)<span class="chk"></span></button>
+                        <button class="btn-ajuste-preventivo" data-ajuste="comp" onclick="alternarAjustePreventivo(this)">Optimizar Celda Compresión Paleta<span class="chk"></span></button>
+                        <button class="btn-ajuste-preventivo" data-ajuste="kvp" onclick="alternarAjustePreventivo(this)">Ajustar Curvas kVp/mAs Anódicas<span class="chk"></span></button>
+                    </div>
+                </section>
+
+                <section class="modulo-card">
+                    <div class="titulo-modulo">6. Evaluación de Competencias Críticas OPR</div>
+                    
+                    <div class="bloque-pregunta-simulador">
+                        <h4>Pregunta 1: Evaluando la tasa alcista sistemática, ¿en qué mes debió iniciarse de forma obligatoria la acción preventiva de control?</h4>
+                        <div class="malla-opciones-bloque">
+                            <label class="opcion-control-label"><input type="radio" name="p1" value="Marzo"> Marzo (1.83 mGy) - Cuando supera la primera línea base de alerta temprana.</label>
+                            <label class="opcion-control-label"><input type="radio" name="p1" value="Mayo"> Mayo o Junio (≥1.93 mGy) - Al ingresar a la franja de alerta preventiva (90%).</label>
+                            <label class="opcion-control-label"><input type="radio" name="p1" value="Julio"> Julio (2.03 mGy) - Inmediatamente al registrarse el primer rebase del límite.</label>
+                        </div>
+                        <div class="caja-pedagogica-explicacion" id="expl-p1"></div>
+                    </div>
+
+                    <div class="bloque-pregunta-simulador">
+                        <h4>Pregunta 2: ¿Cuál es el protocolo operacional exigido ante el escenario evidenciado en los meses de Mayo o Junio?</h4>
+                        <div class="malla-opciones-bloque">
+                            <label class="opcion-control-label"><input type="radio" name="p2" value="A"> Suspender por completo el equipo de forma autónoma y detener el tamizaje.</label>
+                            <label class="opcion-control-label"><input type="radio" name="p2" value="B"> Reportar formalmente la deriva al físico médico para calibración preventiva.</label>
+                            <label class="opcion-control-label"><input type="radio" name="p2" value="C"> Ignorar la deriva esperando el mantenimiento mayor anual programado.</label>
+                        </div>
+                        <div class="caja-pedagogica-explicacion" id="expl-p2"></div>
+                    </div>
+
+                    <div class="bloque-pregunta-simulador">
+                        <h4>Pregunta 3: ¿Bajo qué estatus legal de clasificación operativa debe catalogarse el mamógrafo en el mes de Agosto?</h4>
+                        <div class="malla-opciones-bloque">
+                            <label class="opcion-control-label"><input type="radio" name="p3" value="A"> Operación Normal (Conforme).</label>
+                            <label class="opcion-control-label"><input type="radio" name="p3" value="B"> Vigilancia Reforzada (Aceptable en observación).</label>
+                            <label class="opcion-control-label"><input type="radio" name="p3" value="C"> Suspendido para Tamizaje (No Conforme fuera de tolerancia).</label>
+                        </div>
+                        <div class="caja-pedagogica-explicacion" id="expl-p3"></div>
+                    </div>
+                </section>
+            </div>
+
+            <button class="btn-disparador-central colspan-2" onclick="compilarYDesplegarActaOficialQA()">Firmar Acta y Generar Informe de Auditoría QA</button>
+
+            <section class="modulo-card colspan-2 seccion-reporte-oculto" id="seccion-reporte-impresion">
+                <div class="titulo-modulo">9. Acta Oficial de No Conformidad e Impacto Poblacional (F-QA-MAMMO)</div>
+                <div class="documento-acta-impresion">
+                    <h3>RADPROCT | SAFERAY FOR ALL<br><span style="font-size:0.85rem; font-weight:normal; color:#444;">INFORME METROLÓGICO DE INCUMPLIMIENTO Y PROTECCIÓN EN TAMIZAJE</span></h3>
+                    
+                    <div style="display:flex; justify-content:space-between; font-family:monospace; font-size:0.8rem; color:#444;">
+                        <div>ID DICTAMEN: NC-1958-MAMMO-38</div>
+                        <div>Fecha/Hora Emisión: <span id="rep-txt-fecha">-</span></div>
+                    </div>
+
+                    <div class="malla-bloques-informe">
+                        <div class="bloque-item-inf"><strong>Equipo Evaluado:</strong> <span>Mamógrafo Digital de Tamizaje de Alta Resolución</span></div>
+                        <div class="bloque-item-inf"><strong>Prueba Crítica:</strong> <span>Dosis Glandular Media (DGM) de Control</span></div>
+                        <div class="bloque-item-inf"><strong>Límite Regulado:</strong> <span>≤ 2.00 mGy (TECDOC-1958 §3.8)</span></div>
+                        <div class="bloque-item-inf"><strong>Meses de Infracción:</strong> <span style="color:var(--rojo-radproct);">Julio a Noviembre (5 Meses)</span></div>
+                        <div class="bloque-item-inf"><strong>Pacientes Expuestas:</strong> <span id="rep-txt-pacientes">-</span></div>
+                        <div class="bloque-item-inf"><strong>DGM Máxima Registrada:</strong> <span>2.18 mGy (Septiembre)</span></div>
+                        <div class="bloque-item-inf"><strong>Exceso Colectivo Total:</strong> <span id="rep-txt-exceso-val" style="color:var(--rojo-radproct); font-weight:bold;">-</span></div>
+                        <div class="bloque-item-inf"><strong>Acción de Cierre Exigida:</strong> <span>Recalibración y Suspensión Temporal</span></div>
+                    </div>
+
+                    <div class="cuadro-conclusion-reporte-final">
+                        <strong>Resolución de Clausura y Conclusión Vinculante del Oficial de Protección Radiológica:</strong><br>
+                        <span style="font-weight:normal; font-size:0.9rem; color:#111;">
+                            Se certifica formalmente la condición de **NO CONFORMIDAD CRÍTICA** para el sistema mamográfico evaluado entre los meses de Julio y Noviembre. La pérdida de optimización del control de exposición automática (AEC) indujo un exceso de radiación innecesaria en una cohorte vulnerable de tamizaje. Conforme a las facultades de auditoría metrológica, se ratifica la orden de **Suspensión Inmediata del Equipo para Estudios de Cribado** hasta que el servicio de física médica ejecute la calibración correctiva de las tablas de espesor de glándula y emita un aval técnico aprobatorio formal.
+                        </span>
+                    </div>
+
+                    <div class="pie-firmas-legal">
+                        <div class="linea-trazado">Firma del Oficial OPR Inspector</div>
+                        <div class="linea-trazado" style="border-top-style:dashed;">Sello Recibo Dirección de Salud Pública</div>
+                    </div>
+
+                    <button class="btn-disparador-central" style="align-self:center; width:280px; background-color:var(--negro-tecnico);" onclick="window.print()">Imprimir Acta de Auditoría</button>
+                </div>
+            </section>
+
+        </div>
+    </div>
+
+    <script>
+        // DATASET CRONOLÓGICO ORIGINAL DE ENTRADA (LÍNEA DE BASE EXPUESTA EN EL CASO)
+        const TOTAL_PACIENTES_MES = 250;
+        const LIMITE_TECDOC = 2.00;
+
+        const HISTORIAL_ORIGINAL = [
+            { mes: "Ene", dgm: 1.72 }, { mes: "Feb", dgm: 1.78 }, { mes: "Mar", dgm: 1.83 },
+            { mes: "Abr", dgm: 1.89 }, { mes: "May", dgm: 1.93 }, { mes: "Jun", dgm: 1.97 },
+            { mes: "Jul", dgm: 2.03 }, { mes: "Ago", dgm: 2.11 }, { mes: "Sep", dgm: 2.18 },
+            { mes: "Oct", dgm: 2.09 }, { mes: "Nov", dgm: 2.04 }, { mes: "Dic", dgm: 1.98 }
+        ];
+
+        // Estado dinámico del simulador interactivo de ajustes preventivos
+        let ajustesAplicados = { aec: false, filtro: false, comp: false, kvp: false };
+
+        // SOLUCIONES DE CONTROL PEDAGÓGICO DE LA TRIVIA
+        const SOLUCIONES_TRIVIA = {
+            p1: { cor: "Mayo", expl: "<strong>✔ CORRECTO (Cultura Preventiva):</strong> La acción preventiva debió activarse obligatoriamente en **Mayo o Junio**. En estos meses la DGM superó el 90% del límite reglamentario ($1.93\,\text{mGy}$), confirmando estadísticamente una tendencia al alza sistemática. Esperar a Julio implica intervenir de manera reactiva cuando el daño biológico y normativo sobre la cohorte ya ha sido causado." },
+            p2: { cor: "B", expl: "<strong>✔ CORRECTO (Canal Metrológico):</strong> El protocolo ante una deriva en Zona de Alerta exige **notificar de urgencia al físico médico**. El físico médico ejecutará pruebas detalladas de capa hemirreductora (CHR), validará la linealidad del detector y calibrará los coeficientes de carga del AEC para optimizar las curvas de kilovoltaje y filtración antes de transgredir los límites normativos." },
+            p3: { cor: "C", expl: "<strong>✔ CORRECTO (Dictamen Regulatorio):</strong> En Agosto el equipo registra $2.11\,\text{mGy}$, violando el límite absoluto estipulado en el **TECDOC-1958 §3.8**. Clasificarlo de otra forma que no sea **Suspendido para Tamizaje** constituye una infracción legal grave que invalida los registros institucionales y pone en riesgo a la población." }
+        };
+
+        // ELEMENTOS DEL DOM
+        const uiTablaCuerpo = document.querySelector('#tabla-datos-dgm tbody');
+        const uiConsola = document.getElementById('txt-consola-mammo');
+        const uiPacientesContador = document.getElementById('txt-pacientes-afectadas');
+        const uiExcesoColectivo = document.getElementById('txt-exceso-colectivo');
+        const uiFillExceso = document.getElementById('w-fill-exceso');
+        const uiSiluetasContenedor = document.getElementById('contenedor-siluetas');
+        const uiTooltip = document.getElementById('tooltip-mammo');
+        const uiSvgPath = document.getElementById('svg-path-dgm');
+        const uiSvgPuntos = document.getElementById('svg-g-puntos');
+        const uiStatusEquipo = document.getElementById('lbl-estado-equipo');
+
+        // ==========================================================================
+        // CALCULO Y RENDERIZADO INTERACTIVO DEL MODELO OPERACIONAL
+        // ==========================================================================
+        function calcularYRenderizarModeloDgm() {
+            uiTablaCuerpo.innerHTML = "";
+            uiSiluetasContenedor.innerHTML = "";
+
+            let pacientesAfectadasAcumulado = 0;
+            let excesoDosisColectiva = 0;
+            let mesesFueraToleranciaCount = 0;
+
+            // Compilar el historial dinámico aplicando atenuaciones si hay simulación correctiva activa
+            let historialModificado = HISTORIAL_ORIGINAL.map((item, idx) => {
+                let dgmCalculada = item.dgm;
+                
+                // Si el alumno aplica ajustes en el simulador interactivo, modelamos la atenuación preventiva del AEC
+                if (idx >= 4) { // Acciones preventivas aplicadas a partir de Mayo
+                    if (ajustesAplicados.aec) dgmCalculada -= 0.12;
+                    if (ajustesAplicados.filtro) dgmCalculada -= 0.08;
+                    if (ajustesAplicados.comp) dgmCalculada -= 0.04;
+                    if (ajustesAplicados.kvp) dgmCalculada -= 0.06;
+                }
+                return { mes: item.mes, dgm: Math.max(1.4, dgmCalculada) };
+            });
+
+            // 1. Renderizar filas del historial médico en la tabla
+            historialModificado.forEach(item => {
+                const pctLímite = (item.dgm / LIMITE_TECDOC) * 100;
+                let claseFila = "row-normal";
+                let estadoTexto = "Conforme";
+                let interpretacion = "Dosis optimizada bajo criterio ALARA";
+
+                if (item.dgm > LIMITE_TECDOC) {
+                    claseFila = "row-critica";
+                    estadoTexto = "No Conforme";
+                    interpretacion = "Excede dosis máxima. Alto riesgo de tamizaje.";
+                    
+                    // Acumuladores de impacto clínico
+                    pacientesAfectadasAcumulado += TOTAL_PACIENTES_MES;
+                    excesoDosisColectiva += (item.dgm - LIMITE_TECDOC) * TOTAL_PACIENTES_MES;
+                    mesesFueraToleranciaCount++;
+                } else if (pctLímite >= 90.0) {
+                    claseFila = "row-alerta";
+                    estadoTexto = "Alerta Preventiva";
+                    interpretacion = "Deriva detectable. Solicitar calibración.";
+                }
+
+                const fila = document.createElement('tr');
+                fila.className = claseFila;
+                fila.innerHTML = `
+                    <td><strong>${item.mes}</strong></td>
+                    <td>${item.dgm.toFixed(2)} mGy</td>
+                    <td>${pctLímite.toFixed(1)} %</td>
+                    <td><span style="font-weight:bold;">${estadoTexto}</span></td>
+                    <td>${interpretacion}</td>
+                `;
+                uiTablaCuerpo.appendChild(fila);
+            });
+
+            // 2. Actualizar paneles del HUD y Calculadora de impacto poblacional
+            uiPacientesContador.textContent = pacientesAfectadasAcumulado.toLocaleString('es-ES');
+            uiExcesoColectivo.textContent = `${excesoDosisColectiva.toFixed(2)} mGy-persona`;
+            
+            // Barra de exceso visual (Escalada contra un máximo estocástico de 100 mGy-persona)
+            const fillPct = (excesoDosisColectiva / 100) * 100;
+            uiFillExceso.style.width = `${Math.min(100, fillPct)}%`;
+
+            // 3. Renderizar las siluetas humanas interactivas (Matriz de 10 íconos, cada una representa 125 pacientes)
+            const totalIconosAfectados = Math.round(pacientesAfectadasAcumulado / 125);
+            const esFlujoPreventivoExitoso = (ajustesAplicados.aec && ajustesAplicados.filtro);
+
+            for (let i = 1; i <= 10; i++) {
+                let claseIcono = "";
+                if (i <= totalIconosAfectados) {
+                    claseIcono = "afectada";
+                } else if (esFlujoPreventivoExitoso) {
+                    claseIcono = "prevenida";
+                }
+
+                uiSiluetasContenedor.innerHTML += `
+                    <svg class="icono-silueta-paciente ${claseIcono}" viewBox="0 0 24 24">
+                        <path d="M12 2c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm9 7h-6v13h-2v-6h-2v6H9V9H3V7h18v2z"/>
+                    </svg>
+                `;
+            }
+
+            // 4. Actualizar clasificación operacional del mamógrafo de manera dinámica
+            if (mesesFueraToleranciaCount > 0) {
+                uiStatusEquipo.className = "badge-estado-operacional st-rojo";
+                uiStatusEquipo.textContent = "SUSPENDIDO PARA TAMIZAJE";
+                document.getElementById('txt-ensenanza-caso').innerHTML = "🚨 CONTROL FALLIDO: Al no intervenir de manera preventiva en Mayo, el equipo incurrió en no conformidad legal afectando la cohorte.";
+                document.getElementById('txt-ensenanza-caso').style.color = "var(--rojo-radproct)";
+            } else if (ajustesAplicados.aec || ajustesAplicados.filtro) {
+                uiStatusEquipo.className = "badge-estado-operacional st-verde";
+                uiStatusEquipo.textContent = "OPERACIÓN NORMAL (CONFORME)";
+                document.getElementById('txt-ensenanza-caso').innerHTML = "✔ ÉXITO PREVENTIVO INTERACTIVO: La calibración oportuna del OPR antes de Julio aplanó la curva de DGM, blindando el cribado institucional.";
+                document.getElementById('txt-ensenanza-caso').style.color = "var(--verde-validacion)";
+            } else {
+                uiStatusEquipo.className = "badge-estado-operacional st-dorado";
+                uiStatusEquipo.textContent = "VIGILANCIA REFORZADA";
+                document.getElementById('txt-ensenanza-caso').innerHTML = "⚠️ ADVERTENCIA OPERACIONAL: Curva de respuesta en fase transitoria alcista. Aplique ajustes correctivos.";
+                document.getElementById('txt-ensenanza-caso').style.color = "var(--dorado-radproct)";
+            }
+
+            // Actualizar terminal técnica analítica
+            renderizarTerminalMensajesIA(mesesFueraToleranciaCount, historialModificado);
+
+            // Refrescar el motor de dibujo geométrico SVG
+            trazarCurvaSVG(historialModificado);
+        }
+
+        // TERMINAL DE DIAGNÓSTICO
+        function renderizarTerminalMensajesIA(mesesCriticos, dataset) {
+            if (mesesCriticos > 0) {
+                uiConsola.innerHTML = `
+                    <strong>ANÁLISIS AUTOMÁTICO DE DERIVA (CRÍTICO):</strong><br>
+                    Se detecta una deriva acumulativa ascendente por encima del límite regulado. Criterio de rechazo del **TECDOC-1958 §3.8** violado formalmente a partir de Julio.
+                    <br><br>
+                    • Diagnóstico: Falla en la compensación automática del espesor de la mama o degradación en el filtro de Molibdeno. El tomógrafo ha operado de forma irregular. Se exige cese de disparos inmediatos.
+                `;
+            } else {
+                uiConsola.innerHTML = `
+                    <strong>ESTABILIZACIÓN DEL SISTEMA LOGRADA:</strong><br>
+                    Los algoritmos de corrección preventiva aplicados han reprogramado de manera óptima las tablas logarítmicas de carga del AEC. 
+                    <br><br>
+                    • Estatus: Magnitud de DGM confinada por debajo de la barrera de seguridad de los $2.0\,\text{mGy}$. La tasa de inducción estocástica poblacional se mantiene controlada. Equipo habilitado para continuar con el tamizaje clínico.
+                `;
+            }
+        }
+
+        // ==========================================================================
+        // MOTOR GRÁFICO VECTORIAL (SVG COORDINATE MAPPING)
+        // ==========================================================================
+        function trazarCurvaSVG(dataset) {
+            const xMin = 45, xMax = 480;
+            const yMin = 220, yMax = 40; // Coordenadas lógicas del marco SVG
+
+            const dgmMinVal = 1.30;
+            const dgmMaxVal = 2.30;
+
+            // Funciones de mapeo lineal a píxeles
+            function escalarY(val) {
+                return yMin - ((val - dgmMinVal) / (dgmMaxVal - dgmMinVal)) * (yMin - yMax);
+            }
+            function escalarX(index) {
+                return xMin + (index / (dataset.length - 1)) * (xMax - xMin);
+            }
+
+            // Dibujar líneas verticales de rejilla de meses
+            const gEjes = document.getElementById('svg-g-ejes');
+            gEjes.innerHTML = "";
+            dataset.forEach((item, idx) => {
+                const cx = escalarX(idx);
+                gEjes.innerHTML += `<line x1="${cx}" y1="20" x2="${cx}" y2="225" stroke="#E2DDD5" stroke-width="0.5" />`;
+                gEjes.innerHTML += `<text x="${cx - 8}" y="238" font-size="9" fill="#555" font-weight="bold">${item.mes}</text>`;
+            });
+
+            // Construir el string del camino geométrico vectorizado
+            let pathString = "";
+            uiSvgPuntos.innerHTML = "";
+
+            dataset.forEach((item, idx) => {
+                const cx = escalarX(idx);
+                const cy = escalarY(item.dgm);
+
+                if (idx === 0) pathString += `M ${cx} ${cy}`;
+                else pathString += ` L ${cx} ${cy}`;
+
+                let claseNodo = "";
+                if (item.dgm > LIMITE_TECDOC) claseNodo = "";
+                else if (item.dgm >= 1.80) claseNodo = "nd-alerta";
+
+                // Inyectar nodos interactivos con atributos de telemetría forense
+                uiSvgPuntos.innerHTML += `
+                    <circle cx="${cx}" cy="${cy}" r="5.5" class="svg-punto-nodo ${claseNodo}"
+                            data-mes="${item.mes}" data-val="${item.dgm.toFixed(2)}"
+                            onmouseover="exponerTooltipMammo(event)" onmouseout="ocultarTooltipMammo()">
+                    </circle>
+                `;
+            });
+
+            uiSvgPath.setAttribute('d', pathString);
+        }
+
+        // EVENTOS HOVER PARA PUNTOS DEL SVG NATIVO
+        window.exponerTooltipMammo = function(e) {
+            const circle = e.target;
+            const mes = circle.getAttribute('data-mes');
+            const val = parseFloat(circle.getAttribute('data-val'));
+
+            let estado = "Estatus: Conforme";
+            let impacto = "Impacto: Óptimo sin riesgo";
+
+            if (val > LIMITE_TECDOC) {
+                estado = "Estatus: ¡FUERA DE TOLERANCIA!";
+                impacto = "Impacto: Cohorte expuesta a sobreirradiación";
+            } else if (val >= 1.80) {
+                estado = "Estatus: Zona Alerta Preventiva";
+                impacto = "Impacto: Deriva activa en desarrollo";
+            }
+
+            uiTooltip.innerHTML = `
+                <strong>Mes de Control: ${mes}</strong><br>
+                DGM Promedio: ${val.toFixed(2)} mGy<br>
+                <em>${estado}</em><br>
+                <span style="font-size:0.72rem; color:#E9BD2B;">${impacto}</span>
+            `;
+            uiTooltip.style.display = "block";
+            uiTooltip.style.left = `${circle.cx.baseVal.value + 12}px`;
+            uiTooltip.style.top = `${circle.cy.baseVal.value - 20}px`;
+        };
+
+        window.ocultarTooltipMammo = function() { uiTooltip.style.display = "none"; };
+
+        // ==========================================================================
+        // SIMULADOR DE AJUSTES PREVENTIVOS INTERACTIVO
+        // ==========================================================================
+        window.alternarAjustePreventivo = function(btn) {
+            const tipoAjuste = btn.getAttribute('data-ajuste');
+            
+            // Alternar estado lógico
+            ajustesAplicados[tipoAjuste] = !ajustesAplicados[tipoAjuste];
+            
+            if (ajustesAplicados[tipoAjuste]) {
+                btn.classList.add('aplicado');
+            } else {
+                btn.classList.remove('aplicado');
+            }
+
+            // Forzar recálculo completo de la curva de simulación
+            calcularYRenderizarModeloDgm();
+        };
+
+        // ==========================================================================
+        // EVALUACIÓN DE COMPETENCIAS INTERACTIVAS (TRIVIA TÉCNICA)
+        // ==========================================================================
+        function registrarManejadoresEvaluacionOpr() {
+            const preguntas = ['p1', 'p2', 'p3'];
+
+            preguntas.forEach(pId => {
+                const radios = document.querySelectorAll(`input[name="${pId}"]`);
+                const cajaEx = document.getElementById(`expl-${pId}`);
+
+                radios.forEach(r => {
+                    r.addEventListener('change', () => {
+                        // Bloquear el nodo de opciones para consolidar la lección
+                        radios.forEach(i => i.disabled = true);
+                        
+                        const resUsuario = r.value;
+                        const solucionCorrecta = SOLUCIONES_TRIVIA[pId].cor;
+
+                        if (resUsuario === solucionCorrecta || (pId === 'p1' && resUsuario === "Mayo")) {
+                            r.parentElement.className = "opcion-control-label correcta";
+                        } else {
+                            r.parentElement.className = "opcion-control-label incorrecta";
+                            // Encontrar y resaltar la respuesta conforme
+                            document.querySelector(`input[name="${pId}"][value="${solucionCorrecta}"]`).parentElement.className = "opcion-control-label correcta";
+                        }
+
+                        cajaEx.innerHTML = SOLSOL = SOLUCIONES_TRIVIA[pId].expl;
+                        cajaEx.style.display = "block";
+                    });
+                });
+            });
+        }
+
+        // ==========================================================================
+        // COMPILADOR DEL INFORME TÉCNICO REGULATORIO FINAL
+        // ==========================================================================
+        function compilarYDesplegarActaOficialQA() {
+            // Control obligatorio de avance didáctico
+            const q1 = document.querySelector('input[name="p1"]:checked');
+            const q2 = document.querySelector('input[name="p2"]:checked');
+            const q3 = document.querySelector('input[name="p3"]:checked');
+
+            if (!q1 || !q2 || !q3) {
+                alert("EVALUACIÓN INCOMPLETA: Debe resolver los tres casos de evaluación de competencias del panel 6 antes de firmar y emitir el acta final.");
+                return;
+            }
+
+            // Trasladar datos consolidados del UI al documento formal
+            document.getElementById('rep-txt-fecha').textContent = new Date().toLocaleString('es-ES');
+            document.getElementById('rep-txt-pacientes').textContent = uiPacientesContador.textContent + " pacientes cohortes";
+            document.getElementById('rep-txt-exceso-val').textContent = uiExcesoColectivo.textContent;
+
+            // Exponer el bloque de impresión e inducir scroll suave hacia el documento
+            const panelReporte = document.getElementById('seccion-reporte-impresion');
+            panelReporte.style.display = "flex";
+            window.scrollTo({ top: panelReporte.offsetTop - 20, behavior: 'smooth' });
+        }
+
+        // PROGRAMA CENTRAL DE ENTRADA (BOOTSTRAP INITIALIZATION)
+        function lanzarLaboratorioN() {
+            calcularYRenderizarSummaryInicial();
+            calcularYRenderizarModeloDgm();
+            registrarManejadoresEvaluacionOpr();
+        }
+
+        function calcularYRenderizarSummaryInicial() {
+            // Cargar métricas estáticas iniciales fijadas en los requisitos del problema
+            document.getElementById('txt-dgm-max').textContent = "2.18 mGy";
+            document.getElementById('txt-rebase-pct').textContent = "109.0 %";
+            document.getElementById('txt-desv-max').textContent = "+0.18 mGy";
+        }
+
+        document.addEventListener('DOMContentLoaded', lanzarLaboratorioN);
+    </script>
+</body>
+</html>

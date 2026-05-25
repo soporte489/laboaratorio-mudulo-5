@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LAB D — Selección de Detector por Escenario Radiológico</title>
+    <style>
+        /* ==========================================================================
+           1. ARQUITECTURA DE DISEÑO E IDENTIDAD VISUAL RADPROCT
+           ========================================================================== */
+        :root {
+            --bg-principal: #F6F4F1;
+            --rojo-radproct: #E63821;
+            --dorado: #E9BD2B;
+            --negro-tecnico: #292B2D;
+            --verde-validacion: #1B5E20;
+            --blanco: #FFFFFF;
+            --gris-borde: #E2DDD5;
+            --sombra-suave: 0 4px 15px rgba(41, 43, 45, 0.05);
+            --sombra-elegante: 0 10px 30px rgba(41, 43, 45, 0.08);
+            --transicion: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Calibri', 'Segoe UI', sans-serif;
+            background-color: var(--bg-principal);
+            color: var(--negro-tecnico);
+            min-height: 100vh;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .contenedor-dashboard {
+            max-width: 1600px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* ==========================================================================
+           2. ENCABEZADO SUPERIOR INSTRUMENTAL
+           ========================================================================== */
+        .encabezado-superior {
+            background-color: var(--blanco);
+            border-radius: 12px;
+            padding: 20px 35px;
+            box-shadow: var(--sombra-elegante);
+            border-left: 6px solid var(--rojo-radproct);
+            border-bottom: 3px solid var(--dorado);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+        }
+
+        .titulo-modulo h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            text-transform: uppercase;
+        }
+
+        .titulo-modulo h2 {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #616161;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 2px;
+        }
+
+        .telemetria-head {
+            display: flex;
+            gap: 24px;
+            align-items: center;
+        }
+
+        .marcador-puntos {
+            background-color: var(--negro-tecnico);
+            color: var(--blanco);
+            padding: 10px 20px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.4);
+            transition: var(--transicion);
+            position: relative;
+        }
+
+        .marcador-puntos.incremento {
+            animation: pulsePuntos 0.4s ease-out;
+            background-color: var(--verde-validacion);
+        }
+
+        .marcador-puntos.decremento {
+            animation: shake 0.4s ease-in-out;
+            background-color: var(--rojo-radproct);
+        }
+
+        .marcador-puntos .valor {
+            font-family: monospace;
+            font-size: 1.6rem;
+            font-weight: bold;
+            color: var(--dorado);
+        }
+
+        .marcador-puntos .lbl {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #A9B2C0;
+        }
+
+        /* ==========================================================================
+           3. DISEÑO DE MALLA DE DOS COLUMNAS PRINCIPALES
+           ========================================================================== */
+        .malla-principal {
+            display: grid;
+            grid-template-columns: 450px 1fr;
+            gap: 20px;
+            align-items: start;
+        }
+
+        @media (max-width: 1200px) {
+            .malla-principal {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel-izquierdo, .panel-derecho {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .tarjeta-modulo {
+            background-color: var(--blanco);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: var(--sombra-elegante);
+            border: 1px solid var(--gris-borde);
+        }
+
+        .tarjeta-modulo h3 {
+            font-size: 1.15rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid var(--bg-principal);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Selector desplegable de escenarios */
+        .selector-escenarios-dropdown {
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 1rem;
+            font-weight: bold;
+            color: var(--negro-tecnico);
+            background-color: var(--bg-principal);
+            border: 2px solid var(--gris-borde);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: var(--transicion);
+            outline: none;
+            margin-bottom: 20px;
+        }
+
+        .selector-escenarios-dropdown:focus {
+            border-color: var(--rojo-radproct);
+            box-shadow: 0 0 0 3px rgba(230, 56, 33, 0.1);
+        }
+
+        /* ==========================================================================
+           4. VISUALIZACIÓN DEL ESCENARIO ACTIVO
+           ========================================================================== */
+        .bloque-escenario-activo {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .badge-radiacion {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            background-color: var(--negro-tecnico);
+            color: var(--blanco);
+            align-self: flex-start;
+        }
+
+        .item-ficha-tecnica {
+            background-color: var(--bg-principal);
+            padding: 12px 16px;
+            border-radius: 8px;
+            border-left: 4px solid var(--negro-tecnico);
+        }
+
+        .item-ficha-tecnica.riesgo {
+            border-left-color: var(--rojo-radproct);
+            background-color: rgba(230, 56, 33, 0.02);
+        }
+
+        .item-ficha-tecnica strong {
+            display: block;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            color: #616161;
+            margin-bottom: 2px;
+            letter-spacing: 0.3px;
+        }
+
+        .item-ficha-tecnica span {
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+
+        /* Control Modo Avanzado */
+        .control-modo-avanzado {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+            padding-top: 15px;
+            border-top: 1px dashed var(--gris-borde);
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        /* ==========================================================================
+           5. REJILLA DE TARJETAS DE DETECTORES (PANEL DERECHO)
+           ========================================================================== */
+        .rejilla-detectores {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 16px;
+        }
+
+        .tarjeta-detector {
+            background-color: var(--blanco);
+            border: 2px solid var(--gris-borde);
+            border-radius: 10px;
+            padding: 18px;
+            cursor: pointer;
+            transition: var(--transicion);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tarjeta-detector:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--sombra-suave);
+            border-color: #B5B0A4;
+        }
+
+        .tarjeta-detector .nombre-det {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--negro-tecnico);
+        }
+
+        .tarjeta-detector .tipo-det {
+            font-size: 0.75rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: #757575;
+            letter-spacing: 0.5px;
+            margin-top: -6px;
+        }
+
+        .tarjeta-detector .ficha-limites {
+            font-size: 0.85rem;
+            color: #424242;
+            line-height: 1.3;
+        }
+
+        /* Barra Analítica de Energía Mapeada */
+        .componente-barra-energia {
+            margin-top: auto;
+            padding-top: 8px;
+        }
+
+        .barra-espectro-base {
+            background-color: #EAE8E4;
+            height: 10px;
+            border-radius: 4px;
+            position: relative;
+            overflow: visible;
+            margin-bottom: 4px;
+        }
+
+        .zona-operativa-rango {
+            position: absolute;
+            height: 100%;
+            background-color: rgba(230, 56, 33, 0.3); /* Rango operativo general */
+            border-radius: 2px;
+        }
+
+        .punto-optimo-marcador {
+            position: absolute;
+            height: 100%;
+            background-color: var(--dorado); /* Región óptima metrológica */
+        }
+
+        .marcador-movil-energia {
+            position: absolute;
+            width: 4px;
+            height: 18px;
+            background-color: var(--negro-tecnico);
+            top: -4px;
+            border-radius: 2px;
+            box-shadow: 0 0 4px rgba(0,0,0,0.3);
+            transition: left 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        .lbl-espectro {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.7rem;
+            font-weight: bold;
+            color: #8D8A83;
+            text-transform: uppercase;
+        }
+
+        /* ==========================================================================
+           6. ESTADOS DINÁMICOS DE EVALUACIÓN (SHAKE & GLOW)
+           ========================================================================== */
+        .tarjeta-detector.correcto {
+            border-color: var(--verde-validacion) !important;
+            background-color: rgba(27, 94, 32, 0.02);
+            box-shadow: 0 0 15px rgba(27, 94, 32, 0.2);
+        }
+
+        .tarjeta-detector.incorrecto {
+            border-color: var(--rojo-radproct) !important;
+            background-color: rgba(230, 56, 33, 0.02);
+            animation: shake 0.4s ease-in-out;
+            box-shadow: 0 0 15px rgba(230, 56, 33, 0.2);
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+
+        @keyframes pulsePuntos {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        /* ==========================================================================
+           7. PANEL INFERIOR — RETROALIMENTACIÓN TÉCNICA CRÍTICA
+           ========================================================================== */
+        .panel-inferior-analisis {
+            grid-column: 1 / -1;
+        }
+
+        .bloque-retroalimentacion-dinamica {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1.2fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 900px) {
+            .bloque-retroalimentacion-dinamica {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .seccion-feedback-col {
+            background-color: var(--bg-principal);
+            padding: 16px;
+            border-radius: 8px;
+            border-top: 4px solid var(--gris-borde);
+        }
+
+        .seccion-feedback-col.estado-ok { border-top-color: var(--verde-validacion); }
+        .seccion-feedback-col.estado-fallo { border-top-color: var(--rojo-radproct); }
+
+        .seccion-feedback-col h4 {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            color: var(--negro-tecnico);
+            margin-bottom: 8px;
+            letter-spacing: 0.3px;
+        }
+
+        .seccion-feedback-col p {
+            font-size: 0.9rem;
+            line-height: 1.4;
+            color: #424242;
+        }
+
+        /* Exposición física ampliada (Modo Avanzado) */
+        .cuadro-fundamentos-avanzados {
+            grid-column: 1 / -1;
+            background-color: #FAF9F7;
+            border: 1px solid var(--gris-borde);
+            border-radius: 8px;
+            padding: 18px;
+            margin-top: 14px;
+            display: none;
+        }
+
+        .cuadro-fundamentos-avanzados h5 {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            color: var(--negro-tecnico);
+            margin-bottom: 6px;
+            font-family: monospace;
+        }
+
+        .cuadro-fundamentos-avanzados p {
+            font-size: 0.88rem;
+            line-height: 1.5;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="contenedor-dashboard">
+        
+        <!-- 1. ENCABEZADO SUPERIOR -->
+        <header class="encabezado-superior">
+            <div class="titulo-modulo">
+                <h1>LAB D — Selección de Detector</h1>
+                <h2>Entrenamiento interactivo para Oficiales de Protección Radiológica (OPR)</h2>
+            </div>
+            <div class="telemetria-head">
+                <div class="marcador-puntos" id="widget-puntos">
+                    <div class="valor" id="lbl-puntos">0</div>
+                    <div class="lbl">Puntaje OPR</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- DISPOSICIÓN DEL CUERPO DEL SIMULADOR -->
+        <div class="malla-principal">
+            
+            <!-- PANEL IZQUIERDO: CONFIGURACIÓN DEL ESCENARIO -->
+            <div class="panel-izquierdo">
+                <section class="tarjeta-modulo">
+                    <h3>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+                        Escenario Radiológico
+                    </h3>
+
+                    <!-- Dropdown de selección de misiones operacionales -->
+                    <select class="selector-escenarios-dropdown" id="dropdown-escenarios">
+                        <!-- Cargado dinámicamente desde JS -->
+                    </select>
+
+                    <!-- Ficha Técnica Dinámica del Entorno -->
+                    <div class="bloque-escenario-activo" id="bloque-info-escenario">
+                        <div class="badge-radiacion" id="esc-badge-rad">Radiación: -</div>
+                        
+                        <div class="item-ficha-tecnica">
+                            <strong>Descripción del Entorno:</strong>
+                            <span id="esc-desc">-</span>
+                        </div>
+
+                        <div class="item-ficha-tecnica">
+                            <strong>Objetivo de la Medición:</strong>
+                            <span id="esc-objetivo">-</span>
+                        </div>
+
+                        <div class="item-ficha-tecnica riesgo">
+                            <strong>Riesgo Instrumental Crítico:</strong>
+                            <span id="esc-riesgo">-</span>
+                        </div>
+                    </div>
+
+                    <!-- Toggle Avanzado Pedagógico -->
+                    <div class="control-modo-avanzado" id="btn-toggle-avanzado">
+                        <input type="checkbox" id="chk-avanzado" style="cursor:pointer;">
+                        <label for="chk-avanzado" style="cursor:pointer;">Exposición física detallada</label>
+                    </div>
+                </section>
+            </div>
+
+            <!-- PANEL DERECHO: DISPOSITIVOS DE DETECCIÓN DISPONIBLES -->
+            <div class="panel-derecho">
+                <section class="tarjeta-modulo">
+                    <h3>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                        Inventario de Instrumentación Radiológica
+                    </h3>
+                    <p style="font-size: 0.88rem; color:#616161; margin-top:-10px; margin-bottom:20px;">
+                        Analice las especificaciones físicas de cada equipo y seleccione el adecuado para el escenario operacional activo.
+                    </p>
+
+                    <div class="rejilla-detectores" id="contenedor-tarjetas-detectores">
+                        <!-- Inyección modular desde JavaScript -->
+                    </div>
+                </section>
+            </div>
+
+            <!-- PANEL INFERIOR: RETROALIMENTACIÓN METROLÓGICA -->
+            <section class="tarjeta-modulo panel-inferior-analisis">
+                <h3>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                    Terminal de Análisis Técnico y Retroalimentación Operacional
+                </h3>
+
+                <div class="bloque-retroalimentacion-dinamica">
+                    <div class="seccion-feedback-col" id="col-status-eval">
+                        <h4>Resultado de la Evaluación</h4>
+                        <p id="lbl-status-eval-texto">Seleccione un detector del inventario para iniciar el análisis metrológico.</p>
+                    </div>
+
+                    <div class="seccion-feedback-col">
+                        <h4>Física de Detección Asociada</h4>
+                        <p id="lbl-mecanismo-texto">No se ha iniciado ninguna operación.</p>
+                    </div>
+
+                    <div class="seccion-feedback-col">
+                        <h4>Recomendación Profesional OPR</h4>
+                        <p id="lbl-recomendacion-texto">Analice los rangos de energía y las limitaciones de ventana muerta de los sensores.</p>
+                    </div>
+
+                    <!-- Panel de Fundamentos Físicos Avanzados Expandible -->
+                    <div class="cuadro-fundamentos-avanzados" id="panel-fundamentos-academia">
+                        <h5>Fundamentos de Interacción Radiación-Materia e Instrumentación:</h5>
+                        <p id="lbl-academia-texto">-</p>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </div>
+
+    <!-- ==========================================================================
+       8. LÓGICA DE PROGRAMACIÓN METROLÓGICA (VANILLA JAVASCRIPT)
+       ========================================================================== */ -->
+    <script>
+        // BASE DE DATOS MATRIZ: 8 ESCENARIOS COMPLEJOS CON CRITERIOS DE COMPATIBILIDAD
+        const ESCENARIOS = [
+            {
+                id: 1,
+                titulo: "1. Sala de Diagnóstico por Rayos X",
+                radiacion: "Fotones (X)",
+                energiaKeV: 60, // Baja energía/intermedia
+                desc: "Evaluación de fugas en la coraza del tubo y blindajes estructurales. Flujo continuo de radiación dispersa de baja energía.",
+                objetivo: "Medición exacta de tasas de equivalente de dosis ambiental para protección del público.",
+                riesgo: "Subestimación de dosis por dependencia energética o saturación ante pulsos cortos.",
+                detectorCorrecto: "camara_ionizacion",
+                academia: "Los equipos de rayos X de diagnóstico operan a potenciales típicos de 40-120 kVp, generando fotones dispersos de baja energía. El detector idóneo es la Cámara de Ionización debido a su excelente respuesta plana en energía (independencia energética) y su capacidad para medir tasas de exposición reales sin sufrir los efectos de tiempo muerto masivo de los contadores Geiger.",
+                reco: "Asegurar que la cámara cuente con calibración vigente en espectros de calidad médica (RQR)."
+            },
+            {
+                id: 2,
+                titulo: "2. Laboratorio de Radioinmunoanálisis: Contaminación con I-125",
+                radiacion: "Gamma / X secundaria",
+                energiaKeV: 30, // Extremadamente baja energía fotónica
+                desc: "Sospecha de contaminación superficial en mesones de trabajo por salpicaduras de yodo-125.",
+                objetivo: "Detectar contaminación por fotones de muy baja energía (~30 keV de rayos X de conversión interna).",
+                riesgo: "Invisibilidad total frente a detectores de pared gruesa por autoabsorción.",
+                detectorCorrecto: "nai_tl",
+                academia: "El Yodo-125 decae por captura electrónica emitiendo fotones de energía muy baja (27-35 keV). Un detector Geiger de pared metálica gruesa atenuará el 100% de estos fotones en la carcasa antes de llegar al gas. Se requiere un detector de Centelleo de Ioduro de Sodio NaI(Tl) con ventana delgada de berilio, el cual posee una alta sección eficaz fotoeléctrica a bajas energías.",
+                reco: "Realizar un barrido lento a menos de 5 cm de la superficie sospechosa."
+            },
+            {
+                id: 3,
+                titulo: "3. Planta de Producción: Monitoreo de Tritio (H-3)",
+                radiacion: "Beta pura (-)",
+                energiaKeV: 5, // Ultrabaja energía beta
+                desc: "Fuga potencial en las líneas de confinamiento gaseoso de Tritio. Isótopo emisor beta puro de energía máxima de solo 18.6 keV y promedio de 5.7 keV.",
+                objetivo: "Muestreo ambiental para evaluar contaminación interna por inhalación.",
+                riesgo: "La partícula beta del tritio no tiene la energía suficiente para atravesar ni la ventana de mica más delgada del mercado.",
+                detectorCorrecto: "lsc",
+                academia: "Las partículas beta del Tritio tienen un alcance en el aire de pocos milímetros y son incapaces de penetrar la ventana de entrada de cualquier detector portátil comercial (incluyendo sondas alfa/beta). La única metodología válida es el Centelleo Líquido (LSC), donde la muestra se disuelve directamente en un vial con una solución centelladora, garantizando un contacto de geometría 4π sin barreras de atenuación.",
+                reco: "Tomar frotis superficiales (wipe tests) e introducirlos directamente en los viales de conteo LSC."
+            },
+            {
+                id: 4,
+                titulo: "4. Aduana Terrestre: Identificación de Radionúclido Desconocido",
+                radiacion: "Gamma (γ)",
+                energiaKeV: 662,
+                desc: "Alarma activada en un portal de monitoreo de carga pesada. Se detecta un bulto sospechoso con emisión gamma.",
+                objetivo: "Determinar con precisión el isótopo exacto (diferenciar uso médico, industrial o material nuclear especial).",
+                riesgo: "Clasificación errónea del material debido a una resolución espectral pobre.",
+                detectorCorrecto: "hpge",
+                academia: "Para la identificación inequívoca de nucleidos se requiere espectrometría gamma de alta resolución. Los detectores de centelleo como el NaI(Tl) muestran picos anchos superpuestos (resolución >7% a 662 keV). Los detectores de Semiconductor de Germanio Hiperpuro (HPGe) ofrecen una resolución excepcional (<0.2%), permitiendo separar líneas de energía casi idénticas para análisis forense nuclear.",
+                reco: "El equipo requiere enfriamiento criogénico activo (Nitrógeno líquido o ciclo Stirling) para reducir la corriente de fuga térmica antes de operar."
+            },
+            {
+                id: 5,
+                titulo: "5. Almacén de Combustible Gastado: Campo de Neutrones",
+                radiacion: "Neutrones (n)",
+                energiaKeV: 100,
+                desc: "Inspección de las compuertas de blindaje en un contenedor de almacenamiento seco de combustible nuclear quemado.",
+                objetivo: "Verificar la componente de dosis neutrónica generada por fisión espontánea de transuránicos (como el Cm-244).",
+                riesgo: "Ceguera instrumental absoluta: los detectores estándar solo registran la radiación gamma de fondo.",
+                detectorCorrecto: "bf3_he3",
+                academia: "Los neutrones son partículas electromagnéticamente neutras, por lo que no causan ionización directa. Requieren detectores cargados con gases de alta sección eficaz de captura neutrónica, como el Trifluoruro de Boro (BF3) o Helio-3. Estos gases experimentan reacciones nucleares exotérmicas del tipo (n, alfa) o (n, p), generando partículas cargadas pesadas que ionizan con facilidad el volumen del gas.",
+                reco: "Utilizar el detector rodeado de una esfera de polietileno moderadora si se desea evaluar dosis equivalente de neutrones térmicos."
+            },
+            {
+                id: 6,
+                titulo: "6. Desmantelamiento Industrial: Contaminación Alfa en Superficie",
+                radiacion: "Alfa (α)",
+                energiaKeV: 5000, // Alta energía pero muy corto alcance
+                desc: "Inspección de tuberías antiguas de procesos químicos que manejaron Uranio natural o Torio enriquecido.",
+                objetivo: "Cuantificar niveles de contaminación fija y libre por emisores alfa en superficies.",
+                riesgo: "Subestimación del riesgo biológico por inhalación debido a la absorción de la partícula en paredes metálicas de protección.",
+                detectorCorrecto: "gm_mica",
+                academia: "Las partículas alfa poseen un alto LET pero un alcance de apenas unas micras en materia sólida. Para su detección con instrumentación portátil, el sensor debe disponer obligatoriamente de una ventana frontal extremadamente delgada de mica (espesores de 1.5 a 2.0 mg/cm²). Una ventana de acero o aluminio bloquearía por completo la radiación alfa, imposibilitando la detección.",
+                reco: "Mantener la sonda a una distancia estrictamente menor a 1 cm de la superficie sin tocarla para evitar romper la ventana de mica."
+            },
+            {
+                id: 7,
+                titulo: "7. Emergencia Radiológica: Escenario de Tasa de Dosis Extrema",
+                radiacion: "Gamma (γ)",
+                energiaKeV: 1250,
+                desc: "Pérdida de blindaje de una fuente industrial de Co-60 en una planta de irradiación. Valores estimados en zona caliente superan los 500 mSv/h.",
+                objetivo: "Delimitar perímetros de exclusión seguros para el reingreso del personal de respuesta.",
+                riesgo: "Parálisis o saturación del instrumento, provocando que la pantalla muestre falsamente '0 mSv/h', induciendo al OPR a ingresar a un campo letal.",
+                detectorCorrecto: "camara_ionizacion",
+                academia: "Los tubos Geiger-Mueller sufren un fenómeno crítico llamado 'tiempo muerto'. En campos de radiación extremadamente altos, el gas se satura en una descarga continua (parálisis), impidiendo que el circuito electrónico procese nuevos pulsos, lo que causa lecturas falsas de cero o colapsos. Las cámaras de ionización operan en modo corriente (recolección continua de carga) y no sufren parálisis por tasa de conteo, siendo las únicas seguras en emergencias de alta dosis.",
+                reco: "Nunca use un contador Geiger convencional para clasificar zonas de alta emergencia si el equipo no posee circuito de compensación de tiempo muerto verificado."
+            },
+            {
+                id: 8,
+                titulo: "8. Servicio de Radioterapia: Dosimetría de Referencia Clínicas",
+                radiacion: "Fotones de alta energía",
+                energiaKeV: 6000, // Megavoltaje (Acelerador lineal)
+                desc: "Auditoría de control de calidad mensual en un Acelerador Lineal Clínico (LINAC). Haces de fotones de 6 MV.",
+                objetivo: "Medir la dosis absoluta depositada en un maniquí de agua con precisión metrológica menor al 1% de incertidumbre.",
+                riesgo: "Variabilidad de lectura e imprecisión geométrica inadmisible para la planificación del paciente.",
+                detectorCorrecto: "tld_osl",
+                academia: "La dosimetría clínica de referencia y el mapeo espacial de dosis dentro de tejidos o maniquíes requiere detectores integradores pasivos de escala milimétrica que no perturben el campo de radiación. Los cristales de Dosimetría Termoluminiscente (TLD) o por Luminiscencia Estimulada Ópticamente (OSL) almacenan los electrones en trampas cristalinas. Al calentarse o iluminarse en laboratorio, liberan luz proporcional a la dosis exacta absorbida.",
+                reco: "Manipular los cristales TLD siempre con pinzas especializadas al vacío para evitar alterar la termoluminiscencia por grasas de la piel."
+            }
+        ];
+
+        // BASE DE DATOS: 9 DETECTORES CON LÍMITES METROLÓGICOS
+        const DETECTORES = [
+            { id: "camara_ionizacion", nombre: "Cámara de Ionización", tipo: "Gaseoso (Modo Corriente)", limites: "Rango energético plano. Excelente estabilidad. Cero parálisis en altas dosis.", letMinPct: 5, letOptPct: 40, letMaxPct: 90 },
+            { id: "gm_mica", nombre: "Geiger-Mueller (Ventana de Mica)", tipo: "Gaseoso (Modo Pulso)", limites: "Ventana ultra-delgada. Sensible a Alfas y Betas. Alta propensión a saturación.", letMinPct: 0, letOptPct: 85, letMaxPct: 95 },
+            { id: "gm_pared_gruesa", nombre: "Geiger-Mueller (Pared de Acero)", tipo: "Gaseoso (Compensado)", limites: "Excelente para Gammas medianos. Blindaje absorbe Alfas y Betas de baja energía por completo.", letMinPct: 20, letOptPct: 60, letMaxPct: 85 },
+            { id: "nai_tl", nombre: "Detector NaI(Tl)", tipo: "Centellador Sólido", limites: "Alta eficiencia intrínseca para Gammas. Espectrometría de muy baja resolución.", letMinPct: 2, letOptPct: 30, letMaxPct: 70 },
+            { id: "hpge", nombre: "Germanio Hiperpuro (HPGe)", tipo: "Semiconductor Criogénico", limites: "Máxima resolución espectral a nivel mundial. Requiere enfriamiento continuo.", letMinPct: 15, letOptPct: 50, letMaxPct: 95 },
+            { id: "cdte_czt", nombre: "Detector CdTe / CZT", tipo: "Semiconductor a Temp. Ambiente", limites: "Buena resolución en miniatura. Volumen activo limitado para gammas energéticos.", letMinPct: 10, letOptPct: 40, letMaxPct: 75 },
+            { id: "lsc", nombre: "Centelleo Líquido (LSC)", tipo: "Centellador Orgánico Líquido", limites: "Único método viable para emisores beta puros de muy baja energía como el H-3 y C-14.", letMinPct: 0, letOptPct: 5, letMaxPct: 15 },
+            { id: "bf3_he3", nombre: "Tubo de Gas BF3 / He-3", tipo: "Gaseoso Especializado", limites: "Específico para detección de neutrones térmicos mediante captura nuclear.", letMinPct: 30, letOptPct: 50, letMaxPct: 70 },
+            { id: "tld_osl", nombre: "Pastillas TLD / OSL", tipo: "Dosimetría de Estado Sólido", limites: "Excelente almacenamiento pasivo de dosis absoluta. No entrega lecturas en tiempo real.", letMinPct: 5, letOptPct: 45, letMaxPct: 99 }
+        ];
+
+        // VARIABLES DE CONTROL DE ESTADO GLOBAL DE LA APLICACIÓN
+        let puntajeOPR = 0;
+        let idEscenarioActual = 1;
+        let modoAvanzadoActivo = false;
+
+        // ELEMENTOS UI COMPONENTES
+        const uiDropdown = document.getElementById('dropdown-escenarios');
+        const uiContenedorTarjetas = document.getElementById('contenedor-tarjetas-detectores');
+        const uiLblPuntos = document.getElementById('lbl-puntos');
+        const uiWidgetPuntos = document.getElementById('widget-puntos');
+
+        // Campos de Ficha Técnica
+        const uiEscBadgeRad = document.getElementById('esc-badge-rad');
+        const uiEscDesc = document.getElementById('esc-desc');
+        const uiEscObjetivo = document.getElementById('esc-objetivo');
+        const uiEscRiesgo = document.getElementById('esc-riesgo');
+
+        // Campos de Retroalimentación Inferior
+        const uiColStatusEval = document.getElementById('col-status-eval');
+        const uiLblStatusEvalTexto = document.getElementById('lbl-status-eval-texto');
+        const uiLblMecanismoTexto = document.getElementById('lbl-mecanismo-texto');
+        const uiLblRecomendacionTexto = document.getElementById('lbl-recomendacion-texto');
+        const uiPanelFundamentosAcademia = document.getElementById('panel-fundamentos-academia');
+        const uiLblAcademiaTexto = document.getElementById('lbl-academia-texto');
+        const uiChkAvanzado = document.getElementById('chk-avanzado');
+        const uiBtnToggleAvanzado = document.getElementById('btn-toggle-avanzado');
+
+        // ==========================================================================
+        // FILTRADO Y RENDERIZADO COMPONENTE DINÁMICO
+        // ==========================================================================
+        
+        // Inicializar selector de misiones operacionales
+        function poblarDropdownEscenarios() {
+            uiDropdown.innerHTML = "";
+            ESCENARIOS.forEach(esc => {
+                const opt = document.createElement('option');
+                opt.value = esc.id;
+                opt.textContent = esc.titulo;
+                uiDropdown.appendChild(opt);
+            });
+        }
+
+        // Renderizar Inventario de Instrumentos
+        function renderizarTarjetasDetectores() {
+            uiContenedorTarjetas.innerHTML = "";
+            const escActual = ESCENARIOS.find(e => e.id === idEscenarioActual);
+
+            DETECTORES.forEach(det => {
+                const tarjeta = document.createElement('div');
+                tarjeta.className = "tarjeta-detector";
+                tarjeta.dataset.id = det.id;
+
+                // Mapear posiciones porcentuales de las barras analíticas de espectros
+                const xMarcadorMovil = calcularPorcentajeEspectroMapeado(escActual.energiaKeV);
+
+                tarjeta.innerHTML = `
+                    <div class="nombre-det">${det.nombre}</div>
+                    <div class="tipo-det">${det.tipo}</div>
+                    <div class="ficha-limites"><strong>Límites:</strong> ${det.limites}</div>
+                    
+                    <div class="componente-barra-energia">
+                        <div class="barra-espectro-base">
+                            <div class="zona-operativa-rango" style="left: ${det.letMinPct}%; width: ${det.letMaxPct - det.letMinPct}%;"></div>
+                            <div class="punto-optimo-marcador" style="left: ${det.letOptPct}%; width: 4px;"></div>
+                            <div class="marcador-movil-energia" style="left: ${xMarcadorMovil}%;"></div>
+                        </div>
+                        <div class="lbl-espectro">
+                            <span>Baja E</span>
+                            <span>Mesa Óptima</span>
+                            <span>Alta E</span>
+                        </div>
+                    </div>
+                `;
+
+                // Listener de selección táctica
+                tarjeta.addEventListener('click', () => evaluarSeleccionOPR(det.id, tarjeta));
+                uiContenedorTarjetas.appendChild(tarjeta);
+            });
+        }
+
+        // Conversor logarítmico conceptual para graficar energías (0.1 keV a 10,000 keV) en barras 0-100%
+        function calcularPorcentajeEspectroMapeado(kev) {
+            const minLog = Math.log10(1);
+            const maxLog = Math.log10(10000);
+            const valLog = Math.log10(Math.max(1, kev));
+            let pct = ((valLog - minLog) / (maxLog - minLog)) * 100;
+            return Math.min(98, Math.max(0, pct));
+        }
+
+        // Actualizar datos informativos del panel de misiones operacional
+        function actualizarFichaEscenario() {
+            const esc = ESCENARIOS.find(e => e.id === idEscenarioActual);
+            if (!esc) return;
+
+            uiEscBadgeRad.textContent = `Radiación Dominante: ${esc.radiacion}`;
+            uiEscDesc.textContent = esc.desc;
+            uiEscObjetivo.textContent = esc.objetivo;
+            uiEscRiesgo.textContent = esc.riesgo;
+
+            // Al cambiar de misión, limpiar estilos de evaluaciones previas en el inventario
+            renderizarTarjetasDetectores();
+            restablecerTerminalFeedback();
+        }
+
+        function restablecerTerminalFeedback() {
+            uiColStatusEval.className = "seccion-feedback-col";
+            uiLblStatusEvalTexto.textContent = "Analice las demandas físicas del radionucleido y elija un equipo.";
+            uiLblMecanismoTexto.textContent = "Esperando telemetría instrumental.";
+            uiLblRecomendacionTexto.textContent = "Recuerde inspeccionar el riesgo de parálisis por tiempo muerto.";
+            uiPanelFundamentosAcademia.style.display = "none";
+        }
+
+        // ==========================================================================
+        // NÚCLEO LOGÍSTICO: VALIDACIÓN DE REGLAS DE PROTECCIÓN RADIOLÓGICA
+        // ==========================================================================
+        function evaluarSeleccionOPR(idDetector, elementoTarjeta) {
+            const escActual = ESCENARIOS.find(e => e.id === idEscenarioActual);
+            
+            // Limpiar estados cosméticos previos de la rejilla
+            document.querySelectorAll('.tarjeta-detector').forEach(t => {
+                t.classList.remove('correcto', 'incorrecto');
+            });
+
+            // Restablecer estilos base del terminal
+            uiColStatusEval.className = "seccion-feedback-col";
+
+            if (idDetector === escActual.detectorCorrecto) {
+                // --- SELECCIÓN OPERACIONAL EXACTA ---
+                elementoTarjeta.classList.add('correcto');
+                uiColStatusEval.classList.add('estado-ok');
+                uiLblStatusEvalTexto.innerHTML = "<strong>✔ SELECCIÓN CORRECTA:</strong> Cumple con los criterios de sección eficaz, respuesta energética e instrumentación de referencia para OPR.";
+                
+                uiLblMecanismoTexto.textContent = "Configuración física óptima. El medio de interacción absorbe o transmite los portadores minimizando pérdidas por retrodispersión o autoabsorción de la ventana.";
+                uiLblRecomendacionTexto.textContent = escActual.reco;
+
+                gestionarPuntaje(100);
+            } else {
+                // --- ERROR DE CRITERIO METROLÓGICO ---
+                elementoTarjeta.classList.add('incorrecto');
+                uiColStatusEval.classList.add('estado-fallo');
+                uiLblStatusEvalTexto.innerHTML = "<strong>❌ INSTRUMENTO INADECUADO:</strong> Violación de las limitaciones físicas operacionales del sensor.";
+                
+                // Mapear justificaciones físicas customizadas según el desajuste técnico cometido
+                uiLblMecanismoTexto.textContent = extraerJustificacionFisicaFallo(idDetector, escActual);
+                uiLblRecomendacionTexto.textContent = "Consulte las especificaciones de atenuación lineal por densidad de área (mg/cm²) antes de proseguir.";
+
+                gestionarPuntaje(-50);
+            }
+
+            // Alimentar y desplegar el bloque expandible de academia superior
+            uiLblAcademiaTexto.textContent = escActual.academia;
+            if (modoAvanzadoActivo) {
+                uiPanelFundamentosAcademia.style.display = "block";
+            }
+        }
+
+        function extraerJustificacionFisicaFallo(idDet, esc) {
+            // Respuestas físicas específicas según combinaciones erróneas comunes en reactores y medicina nuclear
+            if (idDet === 'gm_pared_gruesa' && esc.id === 6) {
+                return "La cubierta protectora cilíndrica de acero inoxidable del tubo Geiger compensado absorbe el 100% de la energía de las partículas Alfa antes de tocar el gas interno. Espesor muerto insalvable.";
+            }
+            if (idDet === 'camara_ionizacion' && esc.id === 4) {
+                return "Las cámaras de ionización operan integrando corriente neta y carecen de electrónica de discriminación espectral. No pueden diferenciar canales de energía para identificar fotopicos.";
+            }
+            if (idDet === 'gm_mica' && esc.id === 7) {
+                return "CRÍTICO: El flujo masivo de fotones saturará instantáneamente la ventana de mica, llevando al equipo a zona de parálisis permanente por tiempo muerto. Mostraría cero dosis falsamente.";
+            }
+            if (idDet === 'lsc' && esc.id === 1) {
+                return "El centelleo líquido es un ensayo destructivo de laboratorio analítico químico. Inviable para realizar mapeos de blindajes ambientales o de campo en tiempo real en salas de Rayos X.";
+            }
+            if (idDet !== 'bf3_he3' && esc.id === 5) {
+                return "Este sensor es completamente ciego frente a radiación de neutrones libres debido a que carece de núcleos con alta sección eficaz para captura o reacciones exotérmicas correlacionadas.";
+            }
+            if (idDet !== 'lsc' && esc.id === 3) {
+                return "Invisibilidad Metrológica: Las betas del Tritio se autoabsorben completamente en la capa de aire exterior o en la ventana del sensor por su bajísima energía cinética media (5.7 keV).";
+            }
+            return "Incompatibilidad en la cadena de transducción física. La respuesta energética del cristal/gas seleccionado introduce un sesgo inaceptable o posee una sección eficaz nula para este tipo de radiación.";
+        }
+
+        // SISTEMA CINETICO DE PUNTAJE COMPENSADO
+        function gestionarPuntaje(delta) {
+            puntajeOPR += delta;
+            if (puntajeOPR < 0) puntajeOPR = 0; // Evitar valores negativos insostenibles
+
+            uiLblPuntos.textContent = puntajeOPR;
+
+            // Disparar transiciones de color en base al impacto del OPR
+            uiWidgetPuntos.className = "marcador-puntos";
+            void uiWidgetPuntos.offsetWidth; // Forzar reflujo en el árbol del DOM para reiniciar animación CSS
+            
+            if (delta > 0) {
+                uiWidgetPuntos.classList.add('incremento');
+            } else {
+                uiWidgetPuntos.classList.add('decremento');
+            }
+            
+            // Restablecer color de base transcurridos los ciclos de animación
+            setTimeout(() => {
+                uiWidgetPuntos.className = "marcador-puntos";
+            }, 500);
+        }
+
+        // CONTROLADORES DE LISTENERS (EVENTOS DE INTERFAZ)
+        function asociarEventosManejadores() {
+            // Cambio en combo de misiones
+            uiDropdown.addEventListener('change', (e) => {
+                idEscenarioActual = parseInt(e.target.value);
+                actualizarFichaEscenario();
+            });
+
+            // Toggle interactivo del panel educativo avanzado
+            uiBtnToggleAvanzado.addEventListener('click', (e) => {
+                // Evitar doble disparo si se hace click en el label o checkbox directamente
+                if (e.target === uiChkAvanzado) return;
+                uiChkAvanzado.checked = !uiChkAvanzado.checked;
+                dispararToggleAvanzado(uiChkAvanzado.checked);
+            });
+
+            uiChkAvanzado.addEventListener('change', (e) => {
+                dispararToggleAvanzado(e.target.checked);
+            });
+        }
+
+        function dispararToggleAvanzado(estado) {
+            modoAvanzadoActivo = estado;
+            // Si hay un análisis activo en pantalla, refrescar visibilidad
+            if (uiLblStatusEvalTexto.textContent.includes("SELECCIÓN") || uiLblStatusEvalTexto.textContent.includes("INSTRUMENTO")) {
+                uiPanelFundamentosAcademia.style.display = modoAvanzadoActivo ? "block" : "none";
+            }
+        }
+
+        // METODO DE ARRANQUE (BOOTSTRAP OPERACIONAL)
+        function inicializarLaboratorioSeleccion() {
+            poblarDropdownEscenarios();
+            asociarEventosManejadores();
+            actualizarFichaEscenario(); // Carga el primer escenario por defecto
+        }
+
+        document.addEventListener('DOMContentLoaded', inicializarLaboratorioSeleccion);
+    </script>
+</body>
+</html>

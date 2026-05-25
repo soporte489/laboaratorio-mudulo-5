@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LAB C — Simulador de Interacción Radiación–Materia</title>
+    <style>
+        /* ==========================================================================
+           1. ESTILOS BASE E IDENTIDAD VISUAL RADPROCT
+           ========================================================================== */
+        :root {
+            --bg-principal: #F6F4F1;
+            --rojo-radproct: #E63821;
+            --rojo-gamma: #F3705B;
+            --dorado: #E9BD2B;
+            --negro-tecnico: #292B2D;
+            --blanco: #FFFFFF;
+            --gris-borde: #E2DDD5;
+            --transicion: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --sombra: 0 4px 20px rgba(41, 43, 45, 0.06);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Calibri', 'Segoe UI', sans-serif;
+            background-color: var(--bg-principal);
+            color: var(--negro-tecnico);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            align-items: center;
+        }
+
+        .contenedor-simulador {
+            max-width: 1200px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* ==========================================================================
+           2. PANEL DE SELECCIÓN SUPERIOR
+           ========================================================================== */
+        .panel-superior {
+            background-color: var(--blanco);
+            border-radius: 12px;
+            padding: 20px 30px;
+            box-shadow: var(--sombra);
+            border-left: 6px solid var(--rojo-radproct);
+            display: grid;
+            grid-template-columns: 1fr auto auto;
+            gap: 30px;
+            align-items: center;
+        }
+
+        @media (max-width: 900px) {
+            .panel-superior {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+        }
+
+        .info-simulador h1 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--negro-tecnico);
+            letter-spacing: -0.5px;
+        }
+
+        .info-simulador p {
+            font-size: 0.9rem;
+            color: #666;
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            margin-top: 2px;
+        }
+
+        .grupo-control {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .grupo-control label {
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #777;
+            letter-spacing: 0.5px;
+        }
+
+        .botones-toggle {
+            display: flex;
+            background-color: var(--bg-principal);
+            padding: 4px;
+            border-radius: 8px;
+            border: 1px solid var(--gris-borde);
+        }
+
+        .btn-toggle {
+            background: none;
+            border: none;
+            padding: 8px 16px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: var(--transicion);
+            color: #666;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 60px;
+        }
+
+        /* Estados activos personalizados por botón */
+        .btn-toggle[data-rad="alfa"].activo { background-color: var(--rojo-radproct); color: var(--blanco); }
+        .btn-toggle[data-rad="beta"].activo { background-color: var(--negro-tecnico); color: var(--blanco); }
+        .btn-toggle[data-rad="gamma"].activo { background-color: var(--rojo-gamma); color: var(--blanco); }
+        .btn-toggle[data-rad="neutron"].activo { background-color: var(--dorado); color: var(--negro-tecnico); }
+
+        .btn-toggle[data-mat].activo {
+            background-color: var(--negro-tecnico);
+            color: var(--blanco);
+        }
+
+        /* ==========================================================================
+           3. ÁREA CENTRAL — CANVAS DE SIMULACIÓN
+           ========================================================================== */
+        .area-canvas {
+            background-color: var(--blanco);
+            border-radius: 12px;
+            box-shadow: var(--sombra);
+            border: 1px solid var(--gris-borde);
+            overflow: hidden;
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 7;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* ==========================================================================
+           4. PANEL INFERIOR DE RESULTADOS
+           ========================================================================== */
+        .panel-inferior {
+            background-color: var(--blanco);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: var(--sombra);
+            border: 1px solid var(--gris-borde);
+            display: grid;
+            grid-template-columns: 1.2fr 1fr 1fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .panel-inferior {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+        }
+
+        .bloque-resultado {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .bloque-resultado h3 {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #777;
+        }
+
+        .valor-dinamico {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--negro-tecnico);
+        }
+
+        .barra-progreso {
+            background-color: var(--bg-principal);
+            height: 14px;
+            border-radius: 4px;
+            overflow: hidden;
+            border: 1px solid var(--gris-borde);
+            margin-top: 4px;
+            position: relative;
+        }
+
+        .llenado-barra {
+            height: 100%;
+            width: 0%;
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .llenado-barra.rojo { background-color: var(--rojo-radproct); }
+        .llenado-barra.dorado { background-color: var(--dorado); }
+    </style>
+</head>
+<body>
+
+    <div class="contenedor-simulador">
+        
+        <header class="panel-superior">
+            <div class="info-simulador">
+                <h1>LAB C — Interacción Radiación–Materia</h1>
+                <p>Simulador instrumental de física de radiaciones y atenuación</p>
+            </div>
+
+            <div class="grupo-control">
+                <label>Tipo de Radiación</label>
+                <div class="botones-toggle" id="selector-radiacion">
+                    <button class="btn-toggle activo" data-rad="alfa">α</button>
+                    <button class="btn-toggle" data-rad="beta">β</button>
+                    <button class="btn-toggle" data-rad="gamma">γ</button>
+                    <button class="btn-toggle" data-rad="neutron">n</button>
+                </div>
+            </div>
+
+            <div class="grupo-control">
+                <label>Materia Detector</label>
+                <div class="botones-toggle" id="selector-material">
+                    <button class="btn-toggle activo" data-mat="gas">Gas</button>
+                    <button class="btn-toggle" data-mat="nai">NaI(Tl)</button>
+                    <button class="btn-toggle" data-mat="ge">Ge</button>
+                    <button class="btn-toggle" data-mat="cdte">CdTe</button>
+                </div>
+            </div>
+        </header>
+
+        <main class="area-canvas" id="contenedor-canvas">
+            <canvas id="canvas-fisica"></canvas>
+        </main>
+
+        <footer class="panel-inferior">
+            <div class="bloque-resultado">
+                <h3>Mecanismo de Interacción Dominante</h3>
+                <div class="valor-dinamico" id="txt-mecanismo">Cargando...</div>
+            </div>
+
+            <div class="bloque-resultado">
+                <h3>Transferencia Lineal de Energía (LET Relative)</h3>
+                <div class="barra-progreso">
+                    <div class="llenado-barra rojo" id="barra-let"></div>
+                </div>
+            </div>
+
+            <div class="bloque-resultado">
+                <h3>Eficiencia de Detección Intrínseca</h3>
+                <div class="barra-progreso">
+                    <div class="llenado-barra dorado" id="barra-eficiencia"></div>
+                </div>
+            </div>
+        </footer>
+
+    </div>
+
+    <script>
+        // CONFIGURACIÓN DE BASE DE DATOS CIENTÍFICA (MODELADO FÍSICO)
+        const MODELO_FISICO = {
+            radiacion: {
+                alfa: { nombre: "Partícula Alfa (α)", let: 95, color: "#E63821", velocidad: 2, masa: 10, dispersión: 0.05 },
+                beta: { nombre: "Partícula Beta (β)", let: 25, color: "#292B2D", velocidad: 5, masa: 1, dispersión: 0.4 },
+                gamma: { nombre: "Fotón Gamma (γ)", let: 10, color: "#F3705B", velocidad: 8, masa: 0, dispersión: 0 },
+                neutron: { nombre: "Neutrón Rápido (n)", let: 45, color: "#E9BD2B", velocidad: 4, masa: 4, dispersión: 0.6 }
+            },
+            material: {
+                gas: { nombre: "Gas (Cámara de Ionización)", densidad: 0.1, probInteraccion: 0.15, factorPulso: 0.25, formaPulso: "lento" },
+                nai: { nombre: "Ioduro de Sodio - NaI(Tl)", densidad: 0.6, probInteraccion: 0.65, factorPulso: 0.60, formaPulso: "intermedio" },
+                ge: { nombre: "Germanio Hiperpuro (HPGe)", densidad: 0.8, probInteraccion: 0.80, factorPulso: 0.95, formaPulso: "limpio" },
+                cdte: { nombre: "Teluro de Cadmio y Zinc (CdTe)", densidad: 0.9, probInteraccion: 0.90, factorPulso: 0.85, formaPulso: "rapido" }
+            },
+            interacciones: {
+                alfa: { mecanismo: "Ionización Directa (Colisión Coulombiana)", eficienciaGas: 90, eficienciaNai: 99, eficienciaGe: 99, eficienciaCdte: 99 },
+                beta: { mecanismo: "Ionización Directa y Bremsstrahlung", eficienciaGas: 40, eficienciaNai: 85, eficienciaGe: 90, eficienciaCdte: 95 },
+                gamma: { mecanismo: "Efecto Fotoeléctrico / Dispersión Compton", eficienciaGas: 1, eficienciaNai: 65, eficienciaGe: 85, eficienciaCdte: 90 },
+                neutron: { mecanismo: "Dispersión Elástica / Recule Nuclear", eficienciaGas: 15, eficienciaNai: 10, eficienciaGe: 8, eficienciaCdte: 12 }
+            }
+        };
+
+        // ELEMENTOS E INTERFACES DEL DOM
+        const canvas = document.getElementById('canvas-fisica');
+        const ctx = canvas.getContext('2d');
+        const contenedorCanvas = document.getElementById('contenedor-canvas');
+
+        const txtMecanismo = document.getElementById('txt-mecanismo');
+        const barraLet = document.getElementById('barra-let');
+        const barraEficiencia = document.getElementById('barra-eficiencia');
+
+        // VARIABLES DE CONTROL GLOBAL DE ESTADO
+        let radSeleccionada = 'alfa';
+        let matSeleccionado = 'gas';
+        let particulas = [];
+        let subParticulas = []; // Iones y electrones secundarios
+        let osciloscopioPuntos = [];
+        let generadorContador = 0;
+
+        // CONFIGURACIÓN DIMENSIONAL REPRODUCTIBLE DEL CANVAS
+        function ajustarResoluciónCanvas() {
+            canvas.width = contenedorCanvas.clientWidth;
+            canvas.height = contenedorCanvas.clientHeight;
+        }
+        window.addEventListener('resize', ajustarResoluciónCanvas);
+        ajustarResoluciónCanvas();
+
+        // ==========================================================================
+        // MODELADO DE CLASES ORIENTADAS A OBJETOS (ARQUITECTURA DE SIMULACIÓN)
+        // ==========================================================================
+
+        class ParticulaIncidente {
+            constructor(tipo, yInicial) {
+                const cfg = MODELO_FISICO.radiacion[tipo];
+                this.tipo = tipo;
+                this.x = 0;
+                this.y = yInicial;
+                this.velocidad = cfg.velocidad;
+                this.color = cfg.color;
+                this.masa = cfg.masa;
+                this.let = cfg.let;
+                this.energia = 100; // Porcentaje de energía remanente
+                this.activo = true;
+                this.angulo = 0;
+                this.esSecundaria = false;
+            }
+
+            actualizar(materialCfg, anchoMaterialX) {
+                // Comportamiento cinético antes y dentro de la materia detectores
+                if (this.x >= anchoMaterialX) {
+                    // Probabilidad de interacción por paso diferencial dentro del detector
+                    if (Math.random() < (materialCfg.probInteraccion * 0.1)) {
+                        this.interactuar(materialCfg);
+                    }
+                    
+                    // Atenuación natural de energía cinética por frenado electromagnético/nuclear
+                    let tasaFrenado = (this.let * materialCfg.densidad) * 0.005;
+                    this.energia -= tasaFrenado;
+                    this.velocidad = Math.max(0.5, MODELO_FISICO.radiacion[this.tipo].velocidad * (this.energia / 100));
+
+                    // Desviación angular (Dispersión elástica / Multi-scattering)
+                    if (this.tipo === 'beta' || this.tipo === 'neutron') {
+                        this.angulo += (Math.random() - 0.5) * MODELO_FISICO.radiacion[this.tipo].dispersión * materialCfg.densidad;
+                    }
+                }
+
+                // Avance vectorial de la posición
+                this.x += Math.cos(this.angulo) * this.velocidad;
+                this.y += Math.sin(this.angulo) * this.velocidad;
+
+                // Criterios de exclusión o extinción de la partícula
+                if (this.energia <= 5 || this.x > canvas.width || this.y < 0 || this.y > canvas.height) {
+                    this.activo = false;
+                    // Generar pulso instrumental si depositó energía de forma efectiva
+                    if (this.x >= anchoMaterialX && !this.esSecundaria) {
+                        dispararPulsoOsciloscopio(this.tipo, materialCfg);
+                    }
+                }
+            }
+
+            dibujar() {
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, Math.max(2, this.masa * 0.8), 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                
+                // Efecto instrumental de brillo (Glow Radproct) proporcional a la energía
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = this.color;
+                ctx.globalAlpha = this.energia / 100;
+                ctx.fill();
+                ctx.restore();
+            }
+
+            interactuar(mat) {
+                // Generación controlada de portadores de carga según física de partículas
+                if (this.tipo === 'alfa' || this.tipo === 'beta') {
+                    // Ionización Directa: Produce pares electrón (rojo) - ión positivo (dorado)
+                    subParticulas.push(new PortadorCarga(this.x, this.y, 'electron'));
+                    subParticulas.push(new PortadorCarga(this.x, this.y, 'ion'));
+                } 
+                else if (this.tipo === 'gamma' && this.energia > 30) {
+                    // Evento Fotoeléctrico discreto: El fotón se extingue y expulsa un fotoelectrón veloz
+                    this.energia = 0; // Absorción total
+                    let fotoelectron = new ParticulaIncidente('beta', this.y);
+                    fotoelectron.x = this.x;
+                    fotoelectron.color = "#FF5722"; // Color diferenciador secundario
+                    fotoelectron.esSecundaria = true;
+                    fotoelectron.velocidad = 4;
+                    fotoelectron.angulo = (Math.random() - 0.5) * Math.PI / 2;
+                    particulas.push(fotoelectron);
+                    
+                    // Ionización localizada por absorción
+                    for(let i=0; i<4; i++) {
+                        subParticulas.push(new PortadorCarga(this.x, this.y, 'electron'));
+                    }
+                } 
+                else if (this.tipo === 'neutron') {
+                    // Choque elástico: Desviación severa del neutrón
+                    this.angulo += (Math.random() - 0.5) * Math.PI / 2;
+                    // Generación de ión de recule por transferencia cinética
+                    subParticulas.push(new PortadorCarga(this.x, this.y, 'ion', true));
+                }
+            }
+        }
+
+        class PortadorCarga {
+            constructor(x, y, tipo, esRecule = false) {
+                this.x = x;
+                this.y = y;
+                this.tipo = tipo; // 'electron' o 'ion'
+                this.activo = true;
+                this.vida = 100; // Ciclos de degradación visual
+                this.esRecule = esRecule;
+
+                // Vectores de deriva térmica controlada
+                this.vx = (Math.random() - 0.5) * 1.5;
+                this.vy = (Math.random() - 0.5) * 1.5;
+
+                // Atracción electrostática artificial (Deriva hacia electrodos conceptuales)
+                if (this.tipo === 'electron') {
+                    this.vy -= 0.5; // El electrón viaja hacia arriba (Ánodo)
+                    this.color = "#E63821"; // Puntos Rojos
+                    this.radio = 2.5;
+                } else {
+                    this.vy += 0.3; // El ión viaja más lento hacia abajo (Cátodo)
+                    this.color = "#E9BD2B"; // Puntos Dorados
+                    this.radio = esRecule ? 5 : 3.5;
+                }
+            }
+
+            actualizar() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vida -= 1.5;
+                if (this.vida <= 0 || this.y < 40 || this.y > canvas.height - 40) {
+                    this.activo = false;
+                }
+            }
+
+            dibujar() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radio, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.globalAlpha = this.vida / 100;
+                ctx.fill();
+                ctx.globalAlpha = 1.0;
+            }
+        }
+
+        // ==========================================================================
+        // MOTOR DE SEÑAL ELECTRÓNICA DE SALIDA (MINI OSCILOSCOPIO)
+        // ==========================================================================
+        function inicializarOsciloscopio() {
+            osciloscopioPuntos = [];
+            const puntosTotales = 120;
+            for (let i = 0; i < puntosTotales; i++) {
+                osciloscopioPuntos.push(0); // Línea de base cero (Ruido nulo inicial)
+            }
+        }
+
+        function dispararPulsoOsciloscopio(tipoRad, mat) {
+            const interac = MODELO_FISICO.interacciones[tipoRad];
+            const efKey = `eficiencia${mat.nombre.split(' ')[0].replace('(Tl)', '')}`; 
+            // Extraer eficiencia aproximada para modular la señal analógica
+            let ef = interac.eficienciaGas; 
+            if(mat.factorPulso === 0.60) ef = interac.eficienciaNai;
+            if(mat.factorPulso === 0.95) ef = interac.eficienciaGe;
+            if(mat.factorPulso === 0.85) ef = interac.eficienciaCdte;
+
+            let amplitudBase = (MODELO_FISICO.radiacion[tipoRad].let * ef * 0.01) * mat.factorPulso;
+            if (amplitudBase < 2) amplitudBase = 2; // Garantizar traza mínima visible
+
+            let indexImpacto = 30; // Punto fijo de deflexión en el eje temporal del osciloscopio
+            
+            // Modelado morfológico del transitorio electrónico según el semiconductor/gas
+            if (mat.formaPulso === 'limpio') { // Germanio: Alta resolución, colecta ultra-precisa
+                osciloscopioPuntos[indexImpacto] = -amplitudBase * 4;
+                osciloscopioPuntos[indexImpacto+1] = -amplitudBase * 2;
+                osciloscopioPuntos[indexImpacto+2] = -amplitudBase * 0.8;
+            } 
+            else if (mat.formaPulso === 'rapido') { // CdTe: Rápido tiempo de respuesta
+                osciloscopioPuntos[indexImpacto] = -amplitudBase * 3.5;
+                osciloscopioPuntos[indexImpacto+1] = -amplitudBase * 1.2;
+            }
+            else if (mat.formaPulso === 'intermedio') { // NaI: Centelleo, decaimiento exponencial lumínico
+                for(let i=0; i<15; i++) {
+                    osciloscopioPuntos[indexImpacto + i] = -amplitudBase * 3 * Math.exp(-i * 0.25);
+                }
+            } 
+            else { // Gas: Colecta iónica perezosa por movilidad molecular baja
+                for(let i=0; i<30; i++) {
+                    osciloscopioPuntos[indexImpacto + i] = -amplitudBase * 1.5 * Math.sin((i / 30) * Math.PI);
+                }
+            }
+        }
+
+        function actualizarYDibujarOsciloscopio() {
+            // Dimensiones geométricas fijas del recuadro del osciloscopio en el Canvas
+            const wOsc = 180;
+            const hOsc = 100;
+            const xOsc = canvas.width - wOsc - 20;
+            const yOsc = 20;
+
+            // Renderizado del chasis instrumental del monitor
+            ctx.fillStyle = "rgba(41, 43, 45, 0.95)"; // Negro Técnico Radproct
+            ctx.fillRect(xOsc, yOsc, wOsc, hOsc);
+            ctx.strokeStyle = "var(--gris-borde)";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(xOsc, yOsc, wOsc, hOsc);
+
+            // Retícula / Grilla técnica del osciloscopio
+            ctx.strokeStyle = "rgba(233, 189, 43, 0.15)";
+            ctx.lineWidth = 0.5;
+            for(let g = 20; g < wOsc; g += 20) {
+                ctx.beginPath(); ctx.moveTo(xOsc + g, yOsc); ctx.lineTo(xOsc + g, yOsc + hOsc); ctx.stroke();
+            }
+            for(let g = 20; g < hOsc; g += 20) {
+                ctx.beginPath(); ctx.moveTo(xOsc, yOsc + g); ctx.lineTo(xOsc + wOsc, yOsc + g); ctx.stroke();
+            }
+
+            // Línea central de referencia de tierra (GND)
+            const lineaTierraY = yOsc + hOsc / 2 + 15;
+            ctx.strokeStyle = "rgba(255,255,255,0.2)";
+            ctx.beginPath();
+            ctx.moveTo(xOsc, lineaTierraY);
+            ctx.lineTo(xOsc + wOsc, lineaTierraY);
+            ctx.stroke();
+
+            // Dibujo de la traza de fósforo analógica en tiempo real
+            ctx.strokeStyle = "var(--dorado)";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            
+            let pasoX = wOsc / (osciloscopioPuntos.length - 1);
+            for(let i = 0; i < osciloscopioPuntos.length; i++) {
+                let pX = xOsc + i * pasoX;
+                let pY = lineaTierraY + osciloscopioPuntos[i];
+                if(i === 0) ctx.moveTo(pX, pY); else ctx.lineTo(pX, pY);
+
+                // Atenuación controlada del pulso (Simula la constante de tiempo RC del preamplificador)
+                osciloscopioPuntos[i] *= 0.92; 
+                if(Math.abs(osciloscopioPuntos[i]) < 0.05) osciloscopioPuntos[i] = 0;
+            }
+            ctx.stroke();
+
+            // Rótulo del módulo
+            ctx.fillStyle = "#FFFFFF";
+            ctx.font = "bold 9px monospace";
+            ctx.fillText("OUTPUT PULSE (V)", xOsc + 8, yOsc + 14);
+        }
+
+        // ==========================================================================
+        // CORE LOOP: PROCESAMIENTO Y RENDERIZADO DE LA SIMULACIÓN CONTINUA
+        // ==========================================================================
+        function loopSimulacion() {
+            // Limpieza indexada del Canvas con color base Radproct
+            ctx.fillStyle = "#F6F4F1";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const xMaterialSplit = canvas.width * 0.25; // El detector ocupa el 75% derecho
+            const matCfg = MODELO_FISICO.material[matSeleccionado];
+
+            // 1. Dibujar el bloque físico del material detector
+            ctx.fillStyle = "rgba(226, 221, 213, 0.4)";
+            ctx.fillRect(xMaterialSplit, 0, canvas.width - xMaterialSplit, canvas.height);
+            ctx.strokeStyle = "var(--gris-borde)";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(xMaterialSplit, 0); ctx.lineTo(xMaterialSplit, canvas.height);
+            ctx.stroke();
+
+            // Rótulo descriptivo incrustado del material activo
+            ctx.fillStyle = "rgba(41, 43, 45, 0.3)";
+            ctx.font = "bold 14px sans-serif";
+            ctx.fillText(`VOLUMEN ACTIVO DETECTOR: ${matCfg.nombre.toUpperCase()}`, xMaterialSplit + 20, canvas.height - 20);
+
+            // 2. Inyección estocástica controlada de portadores incidentes primarios
+            generadorContador++;
+            let tasaInyeccion = radSeleccionada === 'alfa' ? 45 : (radSeleccionada === 'gamma' ? 25 : 35);
+            if (generadorContador % tasaInyeccion === 0) {
+                let desvioY = (Math.random() - 0.5) * (canvas.height * 0.4);
+                particulas.push(new ParticulaIncidente(radSeleccionada, canvas.height / 2 + desvioY));
+                generadorContador = 0;
+            }
+
+            // 3. Procesamiento y filtrado de partículas activas en el espacio físico
+            particulas = particulas.filter(p => p.activo);
+            particulas.forEach(p => {
+                p.actualizar(matCfg, xMaterialSplit);
+                p.dibujar();
+            });
+
+            // 4. Procesamiento de sub-partículas cargadas (Iones primarios y secundarios)
+            subParticulas = subParticulas.filter(sp => sp.activo);
+            subParticulas.forEach(sp => {
+                sp.actualizar();
+                sp.dibujar();
+            });
+
+            // 5. Dibujar instrumentación e interfaces superpuestas (HUD)
+            actualizarYDibujarOsciloscopio();
+
+            requestAnimationFrame(loopSimulacion);
+        }
+
+        // ==========================================================================
+        // CONTROL DE ACTUALIZACIÓN DE TELEMETRÍA ASOCIADA A LA UI INFERIOR
+        // ==========================================================================
+        function actualizarPanelesUI() {
+            const rad = MODELO_FISICO.radiacion[radSeleccionada];
+            const mat = MODELO_FISICO.material[matSeleccionado];
+            const interac = MODELO_FISICO.interacciones[radSeleccionada];
+
+            // Mecanismo dominante
+            txtMecanismo.textContent = interac.mecanismo;
+
+            // Barra de Transferencia Lineal de Energía (LET)
+            barraLet.style.width = `${rad.let}%`;
+
+            // Encontrar eficiencia según matriz cruzada de protección radiológica
+            let ef = interac.efficiencyGas;
+            if(matSeleccionado === 'gas') ef = interac.eficienciaGas;
+            if(matSeleccionado === 'nai') ef = interac.eficienciaNai;
+            if(matSeleccionado === 'ge') ef = interac.eficienciaGe;
+            if(matSeleccionado === 'cdte') ef = interac.eficienciaCdte;
+
+            barraEficiencia.style.width = `${ef}%`;
+        }
+
+        // CONTROLADORES DE EVENTOS DE INTERRUPTORES (TOGGLE LISTENERS)
+        function registrarManejadoresUI() {
+            document.getElementById('selector-radiacion').addEventListener('click', (e) => {
+                const btn = e.target.closest('.btn-toggle');
+                if (!btn) return;
+                
+                document.querySelectorAll('#selector-radiacion .btn-toggle').forEach(b => b.classList.remove('activo'));
+                btn.classList.add('activo');
+                radSeleccionada = btn.dataset.rad;
+                
+                particulas = []; // Purga rápida de trazas para transiciones limpias
+                actualizarPanelesUI();
+            });
+
+            document.getElementById('selector-material').addEventListener('click', (e) => {
+                const btn = e.target.closest('.btn-toggle');
+                if (!btn) return;
+
+                document.querySelectorAll('#selector-material .btn-toggle').forEach(b => b.classList.remove('activo'));
+                btn.classList.add('activo');
+                matSeleccionado = btn.dataset.mat;
+
+                particulas = [];
+                actualizarPanelesUI();
+            });
+        }
+
+        // INITIALIZATION DE LA SIMULACIÓN INDUSTRIAL
+        function ejecutarLaboratorio() {
+            registrarManejadoresUI();
+            inicializarOsciloscopio();
+            actualizarPanelesUI();
+            loopSimulacion();
+        }
+
+        document.addEventListener('DOMContentLoaded', ejecutarLaboratorio);
+    </script>
+</body>
+</html>

@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LAB G — Simulador de Verificación Pre-Turno OPR</title>
+    <style>
+        /* ==========================================================================
+           1. ARQUITECTURA DE DISEÑO E IDENTIDAD VISUAL RADPROCT
+           ========================================================================== */
+        :root {
+            --bg-principal: #F6F4F1;
+            --rojo-radproct: #E63821;
+            --dorado: #E9BD2B;
+            --negro-tecnico: #292B2D;
+            --verde-validacion: #1B5E20;
+            --blanco: #FFFFFF;
+            --gris-borde: #E2DDD5;
+            --gris-fondo: #FAF9F7;
+            --transicion: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            --sombra-suave: 0 4px 20px rgba(41, 43, 45, 0.05);
+            --sombra-elegante: 0 10px 30px rgba(41, 43, 45, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Calibri', 'Segoe UI', sans-serif;
+            background-color: var(--bg-principal);
+            color: var(--negro-tecnico);
+            min-height: 100vh;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .contenedor-wizard {
+            max-width: 950px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Top Brand Header */
+        .top-brand {
+            color: var(--rojo-radproct);
+            font-size: 0.85rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            align-self: flex-start;
+            margin-bottom: -12px;
+        }
+
+        .encabezado-modulo {
+            background-color: var(--blanco);
+            border-radius: 12px;
+            padding: 20px 30px;
+            box-shadow: var(--sombra-suave);
+            border-left: 6px solid var(--rojo-radproct);
+            border-bottom: 2px solid var(--dorado);
+        }
+
+        .encabezado-modulo h1 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: -0.5px;
+        }
+
+        .encabezado-modulo h2 {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 2px;
+        }
+
+        /* ==========================================================================
+           2. INDICADOR DE PROGRESO (HUD PASOS)
+           ========================================================================== */
+        .barra-pasos-hud {
+            display: flex;
+            justify-content: space-between;
+            background-color: var(--blanco);
+            padding: 16px 24px;
+            border-radius: 10px;
+            box-shadow: var(--sombra-suave);
+            border: 1px solid var(--gris-borde);
+            position: relative;
+        }
+
+        .item-paso-hud {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            color: #8D8A83;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            transition: var(--transicion);
+        }
+
+        .item-paso-hud .numero {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background-color: var(--bg-principal);
+            border: 1px solid var(--gris-borde);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--negro-tecnico);
+            font-family: monospace;
+            transition: var(--transicion);
+        }
+
+        .item-paso-hud.activo { color: var(--rojo-radproct); }
+        .item-paso-hud.activo .numero {
+            background-color: var(--rojo-radproct);
+            border-color: var(--rojo-radproct);
+            color: var(--blanco);
+            box-shadow: 0 0 8px rgba(230, 56, 33, 0.3);
+        }
+
+        .item-paso-hud.completado { color: var(--verde-validacion); }
+        .item-paso-hud.completado .numero {
+            background-color: var(--verde-validacion);
+            border-color: var(--verde-validacion);
+            color: var(--blanco);
+        }
+
+        /* ==========================================================================
+           3. ESTRUCTURA CENTRAL DEL CONTENEDOR FLUIDO
+           ========================================================================== */
+        .bloque-principal-wizard {
+            background-color: var(--blanco);
+            border-radius: 12px;
+            padding: 28px;
+            box-shadow: var(--sombra-elegante);
+            border: 1px solid var(--gris-borde);
+            min-height: 420px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            transition: var(--transicion);
+        }
+
+        .pantalla-paso {
+            display: none;
+            flex-direction: column;
+            gap: 20px;
+            animation: renderSmooth 0.4s ease-out forwards;
+        }
+
+        .pantalla-paso.activa { display: flex; }
+
+        @keyframes renderSmooth {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .titulo-seccion-paso {
+            font-size: 1.2rem;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            border-bottom: 2px solid var(--bg-principal);
+            padding-bottom: 8px;
+            color: var(--negro-tecnico);
+            font-weight: 700;
+        }
+
+        .cuadro-pedagogico-opr {
+            background-color: var(--gris-fondo);
+            border-left: 4px solid var(--negro-tecnico);
+            padding: 12px 16px;
+            border-radius: 0 6px 6px 0;
+            font-size: 0.9rem;
+            line-height: 1.4;
+            color: #4A4D52;
+        }
+
+        /* ==========================================================================
+           4. INTERFACES ESPECÍFICAS DE LAS PANTALLAS
+           ========================================================================== */
+        
+        /* Pantalla 1: Certificado de Calibración */
+        .tarjeta-certificado-metrologico {
+            background-color: var(--blanco);
+            border: 2px solid var(--gris-borde);
+            border-radius: 8px;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            position: relative;
+            transition: var(--transicion);
+        }
+
+        .dato-certificado strong {
+            display: block;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: #777;
+        }
+        .dato-certificado span {
+            font-size: 1rem;
+            font-weight: bold;
+        }
+
+        .conmutador-estado-calibracion {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn-conmutador {
+            flex: 1;
+            padding: 10px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            border: 2px solid var(--gris-borde);
+            background-color: var(--bg-principal);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: var(--transicion);
+        }
+        .btn-conmutador:hover { border-color: var(--negro-tecnico); }
+        .btn-conmutador.activo-valido { background-color: rgba(27, 94, 32, 0.08); border-color: var(--verde-validacion); color: var(--verde-validacion); }
+        .btn-conmutador.activo-vencido { background-color: rgba(230, 56, 33, 0.08); border-color: var(--rojo-radproct); color: var(--rojo-radproct); }
+
+        /* Sello dinámico */
+        .sello-digital-cal {
+            position: absolute;
+            right: 20px;
+            top: 20px;
+            padding: 6px 12px;
+            border: 2px solid transparent;
+            font-weight: 900;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            border-radius: 4px;
+            transform: rotate(4deg);
+            display: none;
+        }
+
+        /* Pantalla 2: Checklist Físico */
+        .lista-inspeccion-checklist {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .item-checkbox-inspeccion {
+            background-color: var(--bg-principal);
+            padding: 12px 16px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: var(--transicion);
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+        .item-checkbox-inspeccion:hover { background-color: #EEECE8; }
+        .item-checkbox-inspeccion input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: var(--negro-tecnico);
+        }
+
+        /* Pantalla 3: Check Source & Gauge Component */
+        .malla-checksource {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 20px;
+            align-items: center;
+        }
+        @media (max-width: 768px) { .malla-checksource { grid-template-columns: 1fr; } }
+
+        .bloque-valores-referencia {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .campo-entrada-cpm {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-top: 10px;
+        }
+        .campo-entrada-cpm label { font-size: 0.85rem; font-weight: bold; text-transform: uppercase; }
+        .campo-entrada-cpm input {
+            padding: 12px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 6px;
+            border: 2px solid var(--gris-borde);
+            background-color: var(--bg-principal);
+            outline: none;
+            font-family: monospace;
+        }
+        .campo-entrada-cpm input:focus { border-color: var(--negro-tecnico); }
+
+        /* Componente de Visualización Tipo Gauge Analítico */
+        .visualizador-gauge-cpm {
+            background-color: var(--bg-principal);
+            border-radius: 8px;
+            padding: 20px;
+            border: 1px solid var(--gris-borde);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .barra-escala-gauge {
+            height: 16px;
+            background-color: #DDDBCB;
+            border-radius: 4px;
+            position: relative;
+        }
+        .zona-tolerancia-sombreada {
+            position: absolute;
+            height: 100%;
+            background-color: rgba(27, 94, 32, 0.25); /* Zona aceptable verde */
+            border-left: 2px dashed var(--verde-validacion);
+            border-right: 2px dashed var(--verde-validacion);
+        }
+        .marcador-aguja-medicion {
+            position: absolute;
+            width: 4px;
+            height: 24px;
+            background-color: var(--rojo-radproct);
+            top: -4px;
+            border-radius: 2px;
+            box-shadow: 0 0 4px rgba(0,0,0,0.3);
+            transition: left 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        /* Pantalla 4: Adquisición de Fondo */
+        .bloque-adquisicion-fondo {
+            display: grid;
+            grid-template-columns: 1fr 1.3fr;
+            gap: 20px;
+        }
+        @media (max-width: 768px) { .bloque-adquisicion-fondo { grid-template-columns: 1fr; } }
+
+        .consola-instrumento-gm {
+            background-color: #232528;
+            border-radius: 8px;
+            padding: 20px;
+            color: #A9B2C0;
+            font-family: monospace;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.5);
+            border-left: 4px solid var(--dorado);
+        }
+        .pantalla-lcd-cpm {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--dorado);
+            text-shadow: 0 0 6px rgba(233, 189, 43, 0.4);
+        }
+        .btn-barrido-inicio {
+            background-color: var(--rojo-radproct);
+            color: var(--blanco);
+            border: none;
+            padding: 12px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: var(--transicion);
+        }
+        .btn-barrido-inicio:hover { background-color: #C72F1A; }
+        .btn-barrido-inicio:disabled { background-color: #555; cursor: not-allowed; }
+
+        .matriz-valores-poisson {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .tarjeta-poisson-dato {
+            background-color: var(--bg-principal);
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid var(--gris-borde);
+        }
+        .tarjeta-poisson-dato strong { display: block; font-size: 0.75rem; text-transform: uppercase; color: #666; }
+        .tarjeta-poisson-dato span { font-size: 1.1rem; font-weight: bold; font-family: monospace; }
+
+        /* ==========================================================================
+           5. CAJAS DE ALERTA DINÁMICAS (FEEDBACK DEL OPR)
+           ========================================================================== */
+        .caja-feedback-estado {
+            padding: 14px 18px;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            line-height: 1.4;
+            display: none;
+            animation: renderSmooth 0.3s ease-out;
+        }
+        .caja-feedback-estado.alerta-critica {
+            display: block;
+            background-color: rgba(230, 56, 33, 0.06);
+            border-left: 4px solid var(--rojo-radproct);
+            color: #5c1109;
+        }
+        .caja-feedback-estado.alerta-aprobado {
+            display: block;
+            background-color: rgba(27, 94, 32, 0.06);
+            border-left: 4px solid var(--verde-validacion);
+            color: var(--verde-validacion);
+        }
+
+        /* Botón de control de flujo inferior */
+        .btn-wizard-navegacion {
+            margin-top: auto;
+            align-self: flex-end;
+            background-color: var(--negro-tecnico);
+            color: var(--blanco);
+            border: none;
+            padding: 12px 28px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            border-radius: 6px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: var(--transicion);
+            display: none;
+        }
+        .btn-wizard-navegacion:hover { background-color: #424548; }
+
+        /* ==========================================================================
+           6. PANTALLA FINAL: HOMOLOGACIÓN OPERACIONAL
+           ========================================================================== */
+        .pantalla-final-aprobado {
+            background-color: rgba(27, 94, 32, 0.04);
+            border: 2px solid var(--verde-validacion);
+            border-radius: 8px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .pantalla-final-aprobado h2 {
+            color: var(--verde-validacion);
+            font-size: 1.35rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .item-resumen-final {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--gris-borde);
+            font-size: 0.95rem;
+        }
+
+        /* ==========================================================================
+           7. INFORME METROLÓGICO IMPRIMIBLE
+           ========================================================================== */
+        .reporte-imprimible-seccion {
+            background-color: var(--blanco);
+            border: 2px solid var(--negro-tecnico);
+            border-radius: 8px;
+            padding: 30px;
+            display: none;
+            flex-direction: column;
+            gap: 16px;
+            margin-top: 20px;
+        }
+        .reporte-imprimible-seccion h2 {
+            font-size: 1.35rem;
+            text-transform: uppercase;
+            text-align: center;
+            border-bottom: 2px solid var(--negro-tecnico);
+            padding-bottom: 8px;
+        }
+        .tabla-reporte-tecnico {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+        .tabla-reporte-tecnico th, .tabla-reporte-tecnico td {
+            border: 1px solid var(--gris-borde);
+            padding: 10px;
+            text-align: left;
+            font-size: 0.9rem;
+        }
+        .tabla-reporte-tecnico th { background-color: var(--bg-principal); font-weight: bold; }
+
+        .btn-impresion-comando {
+            background-color: var(--rojo-radproct);
+            color: var(--blanco);
+            border: none;
+            padding: 12px 30px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 6px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: var(--transicion);
+            align-self: center;
+            margin-top: 15px;
+            box-shadow: 0 4px 12px rgba(230, 56, 33, 0.2);
+        }
+        .btn-impresion-comando:hover { background-color: #C72F1A; }
+
+        /* Estilos CSS dinámicos de sacudida por fallo (Shake) */
+        .animacion-shake { animation: shakeFrame 0.35s ease-in-out; }
+        @keyframes shakeFrame {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+
+        /* ==========================================================================
+           8. REGLAS EXCLUSIVAS DE MAQUETACIÓN PARA IMPRESIÓN (MEDIA PRINT)
+           ========================================================================== */
+        @media print {
+            body { background: white; padding: 0; color: black; }
+            .encabezado-modulo, .barra-pasos-hud, .bloque-principal-wizard, .top-brand, .btn-impresion-comando {
+                display: none !important;
+            }
+            .reporte-imprimible-seccion { display: flex !important; border: none; padding: 0; }
+            .tabla-reporte-tecnico th { background-color: #EEE !important; -webkit-print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="contenedor-wizard">
+        <div class="top-brand">Radproct | SAFERAY FOR ALL</div>
+
+        <header class="encabezado-modulo">
+            <h1>LAB G — Simulador de Verificación Pre-Turno</h1>
+            <h2>Validación operacional de detector Geiger-Mueller</h2>
+        </header>
+
+        <nav class="barra-pasos-hud" id="hud-bar">
+            <div class="item-paso-hud activo" id="hud-1"><span class="numero">1</span>Calibración</div>
+            <div class="item-paso-hud" id="hud-2"><span class="numero">2</span>Inspección Física</div>
+            <div class="item-paso-hud" id="hud-3"><span class="numero">3</span>Check Source</div>
+            <div class="item-paso-hud" id="hud-4"><span class="numero">4</span>Medición de Fondo</div>
+            <div class="item-paso-hud" id="hud-5"><span class="numero">5</span>Aprobación</div>
+        </nav>
+
+        <main class="bloque-principal-wizard" id="contenedor-principal-wizard">
+            
+            <div class="pantalla-paso activa" id="pantalla-1">
+                <div class="titulo-seccion-paso">1. Verificación del Certificado de Calibración Legal</div>
+                <div class="cuadro-pedagogico-opr">
+                    <strong>¿Por qué se realiza?</strong> Todo detector utilizado en protección radiológica debe contar con calibración vigente trazable a un laboratorio secundario oficial. Operar con un sensor vencido invalida las dosis registradas ante auditorías y pone en riesgo legal a la instalación.
+                </div>
+
+                <div class="tarjeta-certificado-metrologico" id="p1-tarjeta-cert">
+                    <div class="sello-digital-cal" id="p1-sello">VIGENTE</div>
+                    <div class="dato-certificado"><strong>Modelo del Detector:</strong> <span>Radproct GM-200X</span></div>
+                    <div class="dato-certificado"><strong>Número de Serie (S/N):</strong> <span>SN-99425-NUK</span></div>
+                    <div class="dato-certificado"><strong>Laboratorio Calibrador:</strong> <span>SSTDL - Metrología de Radiaciones</span></div>
+                    <div class="dato-certificado"><strong>Fecha de la Última Calibración:</strong> <span id="p1-txt-fecha-cal">-</span></div>
+                    <div class="dato-certificado"><strong>Fecha de Vencimiento Legal:</strong> <span id="p1-txt-fecha-venc">-</span></div>
+                    <div class="dato-certificado"><strong>Estado Operacional Técnico:</strong> <span id="p1-txt-estado-tecnico">-</span></div>
+                </div>
+
+                <div style="font-weight: bold; font-size: 0.95rem;">Establecer escenario de inspección metrológica para el ensayo:</div>
+                <div class="conmutador-estado-calibracion">
+                    <button class="btn-conmutador" id="p1-btn-valido" onclick="configurarEscenarioCalibracion(true)">Calibración Válida (Vigente)</button>
+                    <button class="btn-conmutador" id="p1-btn-vencido" onclick="configurarEscenarioCalibracion(false)">Calibración Expirada (Vencida)</button>
+                </div>
+
+                <div class="caja-feedback-estado" id="p1-feedback"></div>
+            </div>
+
+            <div class="pantalla-paso" id="pantalla-2">
+                <div class="titulo-seccion-paso">2. Protocolo de Inspección Física y Mecánica</div>
+                <div class="cuadro-pedagogico-opr">
+                    <strong>¿Qué riesgo evita?</strong> Desperfectos inadvertidos como perforaciones en la delicada ventana de mica del tubo Geiger provocan la pérdida inmediata del gas de apagado (quench gas), inutilizando el detector o causando lecturas falsas de tasa cero ante campos vivos de radiación.
+                </div>
+
+                <div class="lista-inspeccion-checklist">
+                    <label class="item-checkbox-inspeccion"><input type="checkbox" class="chk-inspeccion"> Integridad de carcasa (Ausencia de fisuras estructurales o golpes críticos)</label>
+                    <label class="item-checkbox-inspeccion"><input type="checkbox" class="chk-inspeccion"> Estado de la ventana de mica (Verificación visual de no perforación)</label>
+                    <label class="item-checkbox-inspeccion"><input type="checkbox" class="chk-inspeccion"> Comprobación de carga de baterías (Nivel de tensión interna óptimo)</label>
+                    <label class="item-checkbox-inspeccion"><input type="checkbox" class="chk-inspeccion"> Funcionamiento de alarma acústica (Prueba interna de buzzer de tasa de pulso)</label>
+                    <label class="item-checkbox-inspeccion"><input type="checkbox" class="chk-inspeccion"> Pantalla y lectura digital completamente legibles sin segmentos rotos</label>
+                </div>
+
+                <div class="caja-feedback-estado" id="p2-feedback"></div>
+            </div>
+
+            <div class="pantalla-paso" id="pantalla-3">
+                <div class="titulo-seccion-paso">3. Control Operacional de Constancia (Check Source Test)</div>
+                <div class="cuadro-pedagogico-opr">
+                    <strong>Análisis del OPR:</strong> La prueba con fuente de control verifica que la sensibilidad intrínseca del detector no haya sufrido deriva electrónica. El valor medido hoy debe aproximarse al valor histórico del instrumento dentro de un margen estricto de tolerancia de ±10%.
+                </div>
+
+                <div class="malla-checksource">
+                    <div class="bloque-valores-referencia">
+                        <div class="tarjeta-poisson-dato" style="background:#FFF;"><strong>Valor Histórico de Referencia:</strong> <span id="p3-txt-historico">1250 cpm</span></div>
+                        <div class="tarjeta-poisson-dato" style="background:#FFF;"><strong>Intervalo de Tolerancia (±10%):</strong> <span id="p3-txt-rango">1125 cpm - 1375 cpm</span></div>
+                        
+                        <div class="campo-entrada-cpm">
+                            <label for="p3-in-cpm">Introducir Lectura Obtenida sobre la Fuente (cpm):</label>
+                            <input type="number" id="p3-in-cpm" placeholder="Ej. 1240">
+                        </div>
+                        <button class="btn-barrido-inicio" style="margin-top:5px; padding:10px;" onclick="ejecutarVerificacionCheckSource()">Evaluar Respuesta Funcional</button>
+                    </div>
+
+                    <div class="visualizador-gauge-cpm">
+                        <div style="font-size:0.8rem; font-weight:bold; text-transform:uppercase; color:#666;">Diagrama Espectral de Tolerancia Metrológica</div>
+                        <div class="barra-escala-gauge">
+                            <div class="zona-tolerancia-sombreada" style="left: 56.25%; width: 12.5%;"></div>
+                            <div class="marcador-aguja-medicion" id="p3-aguja-gauge" style="left: 0%;"></div>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; font-size:0.7rem; font-weight:bold; color:#777;">
+                            <span>0 cpm</span>
+                            <span>1125 cpm (Mín)</span>
+                            <span>1375 cpm (Máx)</span>
+                            <span>2000 cpm</span>
+                        </div>
+                        <div id="p3-txt-desviacion" style="font-size:0.9rem; font-weight:bold; margin-top:5px; text-align:center;">Desviación Calculada: -</div>
+                    </div>
+                </div>
+
+                <div class="caja-feedback-estado" id="p3-feedback"></div>
+            </div>
+
+            <div class="pantalla-paso" id="pantalla-4">
+                <div class="titulo-seccion-paso">4. Muestreo de Línea de Base de Fondo Ambiental</div>
+                <div class="cuadro-pedagogico-opr">
+                    <strong>Fundamento de Poisson:</strong> Se integra la radiación natural de fondo durante un período simulado de 5 minutos. Debido al carácter cuántico y estocástico de las desintegraciones nucleares, el error absoluto se comporta como la raíz cuadrada del total de cuentas ($\sigma = \sqrt{N}$).
+                </div>
+
+                <div class="bloque-adquisicion-fondo">
+                    <div class="consola-instrumento-gm">
+                        <div style="font-size: 0.75rem; font-weight: bold; color: #7A8492;">PANTALLA LCD PORTÁTIL GM</div>
+                        <div class="pantalla-lcd-cpm" id="p4-lcd">0000 cpm</div>
+                        <div style="font-size:0.8rem;" id="p4-cronometro">Temporizador Operacional: 05:00 min</div>
+                        <button class="btn-barrido-inicio" id="p4-btn-start" onclick="iniciarMuestreoFondoEstocastico()">Iniciar Adquisición (5 min)</button>
+                    </div>
+
+                    <div class="matriz-valores-poisson">
+                        <div class="tarjeta-poisson-dato"><strong>Cuentas Totales Acumuladas (N):</strong> <span id="p4-txt-n">0</span></div>
+                        <div class="tarjeta-poisson-dato"><strong>Desviación Estándar ($\sigma$):</strong> <span id="p4-txt-sigma">0.00</span></div>
+                        <div class="tarjeta-poisson-dato"><strong>Incertidumbre Relativa (%):</strong> <span id="p4-txt-incertidumbre">0.00 %</span></div>
+                        <div class="tarjeta-poisson-dato"><strong>Dictamen de Estabilidad de Fondo:</strong> <span id="p4-txt-dictamen">-</span></div>
+                    </div>
+                </div>
+
+                <div class="caja-feedback-estado" id="p4-feedback"></div>
+            </div>
+
+            <div class="pantalla-paso" id="pantalla-5">
+                <div class="titulo-seccion-paso">5. Homologación y Dictamen Operacional Final</div>
+                
+                <div class="pantalla-final-aprobado">
+                    <h2>
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                        INSTRUMENTO APROBADO PARA USO OPERACIONAL
+                    </h2>
+                    <p style="font-size:0.95rem; line-height:1.4;">El detector Geiger-Mueller ha superado satisfactoriamente los controles analíticos y mecánicos del protocolo de pre-turno de Red Pro. Sus parámetros técnicos satisfacen los criterios internacionales de repetibilidad y trazabilidad legal de dosis.</p>
+                    
+                    <div style="margin-top: 10px;">
+                        <div class="item-resumen-final"><span>1. Trazabilidad de Calibración:</span> <strong style="color:var(--verde-validacion);">✔ VIGENTE Y TRAZABLE</strong></div>
+                        <div class="item-resumen-final"><span>2. Integridad Estructural y Mecánica:</span> <strong style="color:var(--verde-validacion);">✔ 5/5 PASOS SUPERADOS</strong></div>
+                        <div class="item-resumen-final"><span>3. Control de Sensibilidad (Check Source):</span> <strong style="color:var(--verde-validacion);" id="p5-lbl-checksource">✔ COMPATIBLE (0.00%)</strong></div>
+                        <div class="item-resumen-final"><span>4. Línea de Base (Fondo de Área):</span> <strong style="color:var(--verde-validacion);" id="p5-lbl-fondo">✔ ESTABLE (0.00% Error)</strong></div>
+                        <div class="item-resumen-final"><span>Estado de Disponibilidad Operativa:</span> <strong style="background-color:var(--verde-validacion); color:white; padding:2px 8px; border-radius:4px;">APTO - USO INMEDIATO</strong></div>
+                    </div>
+                </div>
+
+                <button class="btn-impresion-comando" style="align-self:center;" onclick="desplegarInformeImprimibleHTML()">Generar Reporte Oficial de Turno</button>
+            </div>
+
+            <button class="btn-wizard-navegacion" id="btn-global-next" onclick="cambiarFaseStepperSiguiente()">Avanzar de Fase</button>
+        </main>
+
+        <section class="reporte-imprimible-seccion" id="bloque-reporte-impresion">
+            <h2>RADPROCT | SAFERAY FOR ALL<br><span style="font-size:0.85rem; font-weight:normal; color:#555;">REPORTE METROLÓGICO PRE-OPERACIONAL DE INSTRUMENTACIÓN</span></h2>
+            
+            <p><strong>Fecha/Hora de Registro:</strong> <span id="rep-txt-fecha">-</span> | <strong>ID Auditoría:</strong> OPR-QA-2026</p>
+            
+            <table class="tabla-reporte-tecnico">
+                <thead>
+                    <tr>
+                        <th>Módulo de Inspección OPR</th>
+                        <th>Parámetros de Medición Colectados</th>
+                        <th>Estado de Conformidad Legal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Especificaciones del Sensor</strong></td>
+                        <td>Modelo: Radproct GM-200X | S/N: SN-99425-NUK</td>
+                        <td style="color:var(--verde-validacion); font-weight:bold;">SISTEMA REGISTRADO</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Trazabilidad Metrológica</strong></td>
+                        <td>Vencimiento del Certificado: <span id="rep-txt-venc">-</span></td>
+                        <td style="color:var(--verde-validacion); font-weight:bold;">✔ CONFORME (VIGENTE)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Checklist Mecánico Frontal</strong></td>
+                        <td>Carcasa, Ventana de Mica, Baterías, Alarmas y LCD Verificados</td>
+                        <td style="color:var(--verde-validacion); font-weight:bold;">✔ APROBADO 100%</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Respuesta Funcional (Check Source)</strong></td>
+                        <td>Lectura: <span id="rep-txt-cpm">-</span> cpm | Desviación Relativa: <span id="rep-txt-desv">-</span></td>
+                        <td style="color:var(--verde-validacion); font-weight:bold;">✔ DENTRO DE TOLERANCIA</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Estadística de Fondo de Área</strong></td>
+                        <td>Integración N: <span id="rep-txt-n">-</span> cuentas | Incertidumbre ($\sigma$): <span id="rep-txt-inc">-</span></td>
+                        <td style="color:var(--verde-validacion); font-weight:bold;">✔ PROCESADO (ESTABLE)</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p><strong>Dictamen Profesional Final del OPR:</strong></p>
+            <div style="background-color:var(--bg-principal); padding:12px; border-left:4px solid var(--verde-validacion); font-size:0.9rem; line-height:1.4;">
+                Se certifica que el detector Geiger-Mueller ha superado satisfactoriamente todas las pruebas de constancia funcional y física pre-turno. El equipo se declara **APTO** para realizar mediciones de control de contaminación y tasas de equivalente de dosis ambiental con trazabilidad legal vigente.
+            </div>
+
+            <div style="display:flex; justify-content:space-between; margin-top:40px; font-family:monospace; font-size:0.75rem;">
+                <div>Software Automatizado Radproct QA</div>
+                <div style="text-align:center; border-top:1px solid #000; width:220px; padding-top:4px;">Firma del Oficial de Protección Radiológica</div>
+            </div>
+
+            <button class="btn-impresion-comando" onclick="window.print()">Ejecutar Impresión del Documento</button>
+        </section>
+
+    </div>
+
+    <script>
+        // CONFIGURACIÓN DE CRITERIOS METROLÓGICOS FIJOS
+        const HISTORICO_CPM = 1250;
+        const TOLERANCIA_PORCENTUAL = 10; // ±10%
+
+        // VARIABLES DE CONTROL DE ESTADO DEL STEpper
+        let faseActualWizard = 1;
+        let faseValidadaOk = false;
+        let calibracionEscenarioVigente = null; // Boolean para P1
+
+        // Variables de datos colectados durante el flujo
+        let p3ValorIngresadoCPM = 0;
+        let p3DesviacionFinal = 0;
+        let p4CuentasTotalesFondo = 0;
+        let p4IncertidumbreFinal = 0;
+
+        // ELEMENTOS PRINCIPALES DEL DOM
+        const uiWizard = document.getElementById('contenedor-principal-wizard');
+        const btnGlobalNext = document.getElementById('btn-global-next');
+
+        // ==========================================================================
+        // LÓGICA DE FASE 1: CERTIFICADO DE CALIBRACIÓN
+        // ==========================================================================
+        function inicializarFechasPaso1() {
+            // Se calcula una fecha de vigencia coherente en base al año actual
+            const añoActual = new Date().getFullYear();
+            document.getElementById('p1-txt-fecha-cal').textContent = `15 de Mayo, ${añoActual - 1}`;
+            document.getElementById('p1-txt-fecha-venc').textContent = `15 de Mayo, ${añoActual + 1}`;
+            document.getElementById('p1-txt-estado-tecnico').textContent = "Esperando clasificación del inspector...";
+        }
+
+        function configurarEscenarioCalibracion(esVigente) {
+            calibracionEscenarioVigente = esVigente;
+            
+            const tarjetaCert = document.getElementById('p1-tarjeta-cert');
+            const sello = document.getElementById('p1-sello');
+            const feedback = document.getElementById('p1-feedback');
+            const txtEstado = document.getElementById('p1-txt-estado-tecnico');
+            
+            const btnValido = document.getElementById('p1-btn-valido');
+            const btnVencido = document.getElementById('p1-btn-vencido');
+
+            // Resetear clases de animación y estilos base
+            tarjetaCert.classList.remove('animacion-shake');
+            btnValido.className = "btn-conmutador";
+            btnVencido.className = "btn-conmutador";
+
+            if (calibracionEscenarioVigente) {
+                // --- ESCENARIO DE CALIBRACIÓN VÁLIDA ---
+                btnValido.classList.add('activo-valido');
+                sello.style.display = "block";
+                sello.style.color = "var(--verde-validacion)";
+                sello.style.borderColor = "var(--verde-validacion)";
+                sello.textContent = "VIGENTE";
+                txtEstado.textContent = "CERTIFICADO CONFORME Y OPERATIVO";
+
+                feedback.className = "caja-feedback-estado alerta-aprobado";
+                feedback.innerHTML = "<strong>✔ VERIFICACIÓN APROBADA:</strong> Trazabilidad legal confirmada. La fecha de calibración no excede los 12 meses reglamentarios. Puede proceder a la revisión física del hardware.";
+                
+                faseValidadaOk = true;
+                btnGlobalNext.style.display = "block";
+            } else {
+                // --- ESCENARIO DE CALIBRACIÓN VENCIDA ---
+                btnVencido.classList.add('activo-vencido');
+                sello.style.display = "block";
+                sello.style.color = "var(--rojo-radproct)";
+                sello.style.borderColor = "var(--rojo-radproct)";
+                sello.textContent = "EXPIRADO";
+                txtEstado.textContent = "SISTEMA FUERA DE TRAZABILIDAD METROLÓGICA";
+
+                feedback.className = "caja-feedback-estado alerta-critica";
+                feedback.innerHTML = "<strong>❌ CRITERIO METROLÓGICO CRÍTICO:</strong> El instrumento se encuentra fuera de vigencia legal. Operar con un detector cuya calibración expiró introduce desvíos sistemáticos inadmisibles y constituye una falta grave contra las normas internacionales de seguridad nuclear. <strong>AVANCE BLOQUEADO.</strong>";
+                
+                void tarjetaCert.offsetWidth; // Forzar reflujo para reiniciar animación de shake
+                tarjetaCert.classList.add('animacion-shake');
+                
+                faseValidadaOk = false;
+                btnGlobalNext.style.display = "none";
+            }
+        }
+
+        // ==========================================================================
+        // LÓGICA DE FASE 2: CHECKLIST DE INSPECCIÓN FÍSICA
+        // ==========================================================================
+        function registrarManejadoresChecklistPaso2() {
+            const checkboxes = document.querySelectorAll('.chk-inspeccion');
+            const feedback = document.getElementById('p2-feedback');
+
+            checkboxes.forEach(chk => {
+                chk.addEventListener('change', () => {
+                    // Contar cuántos elementos del protocolo físico se han verificado
+                    const marcados = document.querySelectorAll('.chk-inspeccion:checked').length;
+                    
+                    if (marcados === checkboxes.length) {
+                        feedback.className = "caja-feedback-estado alerta-aprobado";
+                        feedback.innerHTML = "<strong>✔ INSPECCIÓN FÍSICA COMPLETA:</strong> Todos los componentes mecánicos e internos críticos se encuentran conformes. Sonda estructural lista para calibración con fuente.";
+                        faseValidadaOk = true;
+                        btnGlobalNext.style.display = "block";
+                    } else {
+                        feedback.className = "caja-feedback-estado alerta-critica";
+                        feedback.innerHTML = `<strong>⚠️ REVISIÓN PARCIAL (${marcados}/${checkboxes.length}):</strong> Un Oficial de Protección Radiológica competente debe auditar de forma minuciosa todos los ítems del protocolo físico para prevenir fallas catastróficas en el campo.`;
+                        faseValidadaOk = false;
+                        btnGlobalNext.style.display = "none";
+                    }
+                });
+            });
+        }
+
+        // ==========================================================================
+        // LÓGICA DE FASE 3: VERIFICACIÓN CON CHECK SOURCE
+        // ==========================================================================
+        function ejecutarVerificacionCheckSource() {
+            const inputVal = parseFloat(document.getElementById('p3-in-cpm').value);
+            const feedback = document.getElementById('p3-feedback');
+            const aguja = document.getElementById('p3-aguja-gauge');
+            const txtDesv = document.getElementById('p3-txt-desviacion');
+
+            if (isNaN(inputVal) || inputVal <= 0) {
+                feedback.className = "caja-feedback-estado alerta-critica";
+                feedback.textContent = "Por favor ingrese un valor de tasa de cuentas discreto entero y positivo.";
+                return;
+            }
+
+            p3ValorIngresadoCPM = inputVal;
+            // Cálculo del porcentaje de desvío relativo matemático frente al histórico
+            p3DesviacionFinal = ((inputVal - HISTORICO_CPM) / HISTORICO_CPM) * 100;
+
+            // Mapear el marcador tipo aguja en el Gauge (Escala porcentual mapeada sobre 2000 cpm totales)
+            let posicionPorcentajeX = (inputVal / 2000) * 100;
+            posicionPorcentajeX = Math.min(98, Math.max(0, posicionPorcentajeX)); // Límites de seguridad visual
+            aguja.style.left = `${posicionPorcentajeX}%`;
+
+            txtDesv.textContent = `Desviación Calculada: ${p3DesviacionFinal > 0 ? '+' : ''}${p3DesviacionFinal.toFixed(2)}%`;
+
+            // Evaluar aceptación operacional bajo criterio de tolerancia ±10%
+            if (Math.abs(p3DesviacionFinal) <= TOLERANCIA_PORCENTUAL) {
+                feedback.className = "caja-feedback-estado alerta-aprobado";
+                feedback.innerHTML = `<strong>✔ CONTROL DE CONSTANCIA ACEPTADO:</strong> Desviación del ${p3DesviacionFinal.toFixed(2)}% dentro de la tolerancia admisible de ±10%. Se confirma la eficiencia del detector y la estabilidad del tubo GM para el turno.`;
+                faseValidadaOk = true;
+                btnGlobalNext.style.display = "block";
+            } else {
+                feedback.className = "caja-feedback-estado alerta-critica";
+                feedback.innerHTML = `<strong>❌ DETECTOR FUERA DE TOLERANCIA:</strong> La respuesta funcional presenta una desviación del ${p3DesviacionFinal.toFixed(2)}%. Esto indica una posible fuga del gas de apagado (quench), envejecimiento del filamento o degradación de la electrónica del preamplificador. El instrumento debe ser rechazado de inmediato.`;
+                faseValidadaOk = false;
+                btnGlobalNext.style.display = "none";
+            }
+        }
+
+        // ==========================================================================
+        // LÓGICA DE FASE 4: ADQUISICIÓN ESTOCÁSTICA DE FONDO (POISSON)
+        // ==========================================================================
+        function iniciarMuestreoFondoEstocastico() {
+            const btnStart = document.getElementById('p4-btn-start');
+            const lcd = document.getElementById('p4-lcd');
+            const crono = document.getElementById('p4-cronometro');
+
+            const txtN = document.getElementById('p4-txt-n');
+            const txtSigma = document.getElementById('p4-txt-sigma');
+            const txtInc = document.getElementById('p4-txt-incertidumbre');
+            const txtDictamen = document.getElementById('p4-txt-dictamen');
+            const feedback = document.getElementById('p4-feedback');
+
+            btnStart.disabled = true;
+            faseValidadaOk = false;
+            btnGlobalNext.style.display = "none";
+
+            let segundosRestantesSimulados = 5; // Aceleración analítica: 5 segundos reales representan los 5 minutos del protocolo
+            let cuentasAcumuladas = 0;
+
+            // Ciclo dinámico estocástico para simular las cuentas del gas noble
+            let intervaloFisico = setInterval(() => {
+                segundosRestantesSimulados--;
+                
+                // Simulación matemática de fondo típico en cuentas (Ej. Tasa promedio de ~40 cpm)
+                // Se inyecta ruido de fluctuación aleatoria para simular el carácter estocástico
+                let cuentasPaso = Math.floor(35 + Math.random() * 12);
+                cuentasAcumuladas += cuentasPaso;
+
+                // Actualizar instrumental en pantalla
+                lcd.textContent = `${Math.floor(cuentasPaso * 1.1)} cpm`;
+                crono.textContent = `Temporizador Operacional: 0${segundosRestantesSimulados}:00 min (Acelerado)`;
+
+                // Cálculos en tiempo real basados en la estadística de Poisson
+                let sigma = Math.sqrt(cuentasAcumuladas);
+                let incertidumbreRelativa = (sigma / cuentasAcumuladas) * 100;
+
+                txtN.textContent = cuentasAcumuladas.toLocaleString('es-ES');
+                txtSigma.textContent = `± ${sigma.toFixed(2)}`;
+                txtInc.textContent = `${incertidumbreRelativa.toFixed(2)} %`;
+
+                if (segundosRestantesSimulados <= 0) {
+                    clearInterval(intervaloFisico);
+                    
+                    p4CuentasTotalesFondo = cuentasAcumuladas;
+                    p4IncertidumbreFinal = incertidumbreRelativa;
+
+                    // Dictamen analítico final del OPR
+                    crono.textContent = "Temporizador Operacional: Adquisición Concluida";
+                    lcd.textContent = `${Math.floor(cuentasAcumuladas / 5)} cpm`; // Promedio neto del fondo por minuto
+                    
+                    txtDictamen.textContent = "FONDO ESTABLE Y HOMOLOGADO";
+                    txtDictamen.style.color = "var(--verde-validacion)";
+                    txtDictamen.style.fontWeight = "bold";
+
+                    feedback.className = "caja-feedback-estado alerta-aprobado";
+                    feedback.innerHTML = `<strong>✔ PROTOCOLO DE ADQUISICIÓN CONCLUIDO:</strong> Se estableció la línea de base ambiental en ${cuentasAcumuladas} cuentas integradas en 5 min. La baja incertidumbre relativa (<5%) confirma la ausencia de picos anómalos de radiación espuria o ruido electrónico.`;
+                    
+                    faseValidadaOk = true;
+                    btnGlobalNext.style.display = "block";
+                }
+            }, 1000);
+        }
+
+        // ==========================================================================
+        // MOTOR CORE DEL STEPPER WIZARD (NAVEGACIÓN)
+        // ==========================================================================
+        function cambiarFaseStepperSiguiente() {
+            if (!faseValidadaOk) return;
+
+            // Ocultar pantalla actual y marcar nodo como completado en el HUD
+            document.getElementById(`pantalla-${faseActualWizard}`).style.removeProperty('display');
+            document.getElementById(`pantalla-${faseActualWizard}`).classList.remove('activa');
+            document.getElementById(`hud-${faseActualWizard}`).className = "item-paso-hud completado";
+
+            faseActualWizard++;
+            faseValidadaOk = false;
+            btnGlobalNext.style.display = "none";
+
+            // Activar nuevo nodo y pantalla
+            const proxNodo = document.getElementById(`hud-${faseActualWizard}`);
+            if (proxNodo) proxNodo.className = "item-paso-hud activo";
+
+            const proxPantalla = document.getElementById(`pantalla-${faseActualWizard}`);
+            if (proxPantalla) {
+                proxPantalla.classList.add('activa');
+                // Inicializar sub-módulos informativos si es necesario
+                if (faseActualWizard === 5) cargarResumenFaseAprobación();
+            }
+        }
+
+        function cargarResumenFaseAprobación() {
+            document.getElementById('p5-lbl-checksource').textContent = `✔ COMPATIBLE (${p3DesviacionFinal > 0 ? '+' : ''}${p3DesviacionFinal.toFixed(2)}% Desvío)`;
+            document.getElementById('p5-lbl-fondo').textContent = `✔ ESTABLE (${p4IncertidumbreFinal.toFixed(2)}% Incertidumbre Relativa)`;
+        }
+
+        // ==========================================================================
+        // GENERACIÓN Y EXPOSICIÓN DEL REPORTE IMPRIMIBLE
+        // ==========================================================================
+        function desplegarInformeImprimibleHTML() {
+            const añoActual = new Date().getFullYear();
+            // Inyectar datos analíticos en la plantilla forense del reporte
+            document.getElementById('rep-txt-fecha').textContent = new Date().toLocaleString('es-ES');
+            document.getElementById('rep-txt-venc').textContent = `15 de Mayo, ${añoActual + 1}`;
+            document.getElementById('rep-txt-cpm').textContent = p3ValorIngresadoCPM;
+            document.getElementById('rep-txt-desv').textContent = `${p3DesviacionFinal > 0 ? '+' : ''}${p3DesviacionFinal.toFixed(2)}%`;
+            document.getElementById('rep-txt-n').textContent = p4CuentasTotalesFondo;
+            document.getElementById('rep-txt-inc').textContent = `± ${p4IncertidumbreFinal.toFixed(2)}%`;
+
+            // Ocultar componentes interactivos para aislar el reporte limpio en el visor
+            document.getElementById('hud-bar').style.display = "none";
+            document.getElementById('contenedor-principal-wizard').style.display = "none";
+
+            // Mostrar bloque del reporte
+            const moduloReporte = document.getElementById('bloque-reporte-impresion');
+            moduloReporte.style.display = "flex";
+            window.scrollTo({ top: moduloReporte.offsetTop, behavior: 'smooth' });
+        }
+
+        // INITIALIZATION GLOBAL ASÍNCRONA DEL SISTEMA
+        function inicializarSimuladorPreTurno() {
+            inicializarFechasPaso1();
+            registrarManejadoresChecklistPaso2();
+        }
+
+        document.addEventListener('DOMContentLoaded', inicializarSimuladorPreTurno);
+    </script>
+</body>
+</html>

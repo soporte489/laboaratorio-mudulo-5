@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LAB Q — Simulador de Auditoría Forense y Desafíos Clínicos TECDOC-1958</title>
+    <style>
+        /* ==========================================================================
+           1. MANUAL DE ESTILO E INTERFAZ DE AUDITORÍA FORENSE RADPROCT
+           ========================================================================== */
+        :root {
+            --bg-principal: #F6F4F1;
+            --rojo-radproct: #E63821;
+            --dorado-radproct: #E9BD2B;
+            --negro-tecnico: #292B2D;
+            --verde-validacion: #1B5E20;
+            --azul-iaea: #4A6984;
+            --blanco: #FFFFFF;
+            --gris-borde: #DEDAD3;
+            --gris-fondo: #FAF9F7;
+            --transicion: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --sombra-suave: 0 4px 12px rgba(41, 43, 45, 0.04);
+            --sombra-elegante: 0 10px 25px rgba(41, 43, 45, 0.06);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Calibri', 'Segoe UI', sans-serif;
+            background-color: var(--bg-principal);
+            color: var(--negro-tecnico);
+            min-height: 100vh;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .contenedor-app {
+            max-width: 1440px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .top-brand {
+            color: var(--rojo-radproct);
+            font-size: 0.85rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: -14px;
+            align-self: flex-start;
+        }
+
+        .encabezado-principal {
+            background-color: var(--blanco);
+            border-radius: 12px;
+            padding: 24px 30px;
+            box-shadow: var(--sombra-suave);
+            border-left: 6px solid var(--rojo-radproct);
+            border-bottom: 2px solid var(--dorado-radproct);
+        }
+
+        .encabezado-principal h1 { font-size: 1.65rem; font-weight: 700; text-transform: uppercase; }
+        .encabezado-principal h2 { font-size: 0.95rem; font-weight: 600; color: #666; text-transform: uppercase; margin-top: 2px; }
+
+        /* Malla de Navegación de Casos */
+        .malla-selectores-casos {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 12px;
+        }
+        @media (max-width: 900px) { .malla-selectores-casos { grid-template-columns: 1fr; } }
+
+        .btn-caso-card {
+            background-color: var(--blanco);
+            border: 2px solid var(--gris-borde);
+            border-radius: 8px;
+            padding: 14px;
+            cursor: pointer;
+            text-align: left;
+            transition: var(--transicion);
+            box-shadow: var(--sombra-suave);
+        }
+        .btn-caso-card:hover { border-color: #A4A199; }
+        .btn-caso-card.activo {
+            border-color: var(--rojo-radproct);
+            box-shadow: 0 0 12px rgba(230, 56, 33, 0.15);
+        }
+        .btn-caso-card h3 { font-size: 0.88rem; text-transform: uppercase; font-weight: bold; }
+        .btn-caso-card p { font-size: 0.75rem; color: #666; margin-top: 2px; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+
+        /* Panel Central Workspace */
+        .malla-dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1.1fr;
+            gap: 24px;
+        }
+        @media (max-width: 1100px) { .malla-dashboard { grid-template-columns: 1fr; } }
+
+        .modulo-card {
+            background-color: var(--blanco);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: var(--sombra-elegante);
+            border: 1px solid var(--gris-borde);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .modulo-card.colspan-2 { grid-column: 1 / -1; }
+
+        .titulo-modulo {
+            font-size: 1.05rem;
+            text-transform: uppercase;
+            font-weight: bold;
+            letter-spacing: 0.3px;
+            border-bottom: 2px solid var(--bg-principal);
+            padding-bottom: 8px;
+            color: var(--negro-tecnico);
+        }
+
+        /* Ficha del Expediente */
+        .expediente-archivo-contenedor {
+            background: var(--gris-fondo);
+            border: 1px solid #B2AEA7;
+            padding: 20px;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .alerta-presion-clinica {
+            background-color: rgba(230, 56, 33, 0.08);
+            border-left: 4px solid var(--rojo-radproct);
+            padding: 12px;
+            border-radius: 4px;
+            font-size: 0.88rem;
+            line-height: 1.4;
+        }
+
+        /* Árbol Formulario de Entrada */
+        .formulario-arbol-pasos { display: flex; flex-direction: column; gap: 14px; }
+        .campo-paso-auditoria {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            background: var(--gris-fondo);
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid var(--gris-borde);
+        }
+        .campo-paso-auditoria label { font-size: 0.82rem; font-weight: bold; text-transform: uppercase; color: #555; }
+        .campo-paso-auditoria select, .campo-paso-auditoria textarea {
+            padding: 8px 12px;
+            border: 1px solid var(--gris-borde);
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 0.88rem;
+            background: white;
+        }
+        .campo-paso-auditoria select:focus, .campo-paso-auditoria textarea:focus {
+            outline: none; border-color: var(--azul-iaea);
+        }
+
+        /* Estilos de Clasificación Final */
+        .bloque-clasificacion-final {
+            background: var(--negro-tecnico);
+            color: white;
+            padding: 16px;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        /* Consola de feedback */
+        .consola-evaluador {
+            background: #1E1F21;
+            color: #A9B2C3;
+            font-family: monospace;
+            padding: 14px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            line-height: 1.4;
+            min-height: 80px;
+            border-left: 4px solid var(--dorado-radproct);
+        }
+
+        .btn-registrar-auditor {
+            background-color: var(--azul-iaea);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: var(--transicion);
+            align-self: flex-start;
+        }
+        .btn-registrar-auditor:hover { background-color: #364F66; }
+
+        /* Certificado Imprimible */
+        .acta-certificacion-contenedor {
+            background: white;
+            border: 2px solid var(--negro-tecnico);
+            padding: 40px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .acta-certificacion-contenedor::before {
+            content: "Radproct SAFERAY FOR ALL";
+            position: absolute; font-size: 4rem; font-weight: 900; color: rgba(0,0,0,0.01);
+            text-transform: uppercase; transform: rotate(-25deg); width: 130%; top: 20%; left: -5%; pointer-events: none;
+        }
+        
+        .tabla-resumen-acta { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.85rem; }
+        .tabla-resumen-acta th, .tabla-resumen-acta td { border: 1px solid var(--gris-borde); padding: 8px 12px; text-align: left; }
+        .tabla-resumen-acta th { background: var(--bg-principal); font-weight: bold; }
+
+        @media print {
+            body { background: white; padding: 0; }
+            .top-brand, .encabezado-principal, .malla-selectores-casos, .malla-dashboard, .btn-registrar-auditor { display: none !important; }
+            .seccion-reporte-oculto { display: flex !important; width: 100%; border: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="contenedor-app">
+        <span class="top-brand">Radproct | SAFERAY FOR ALL</span>
+
+        <header class="encabezado-principal">
+            <h1>LAB Q — Auditor de Desafíos Clínicos y Presión Institucional</h1>
+            <h2>Estación Pericial Avanzada para la Validación de Criterios del IAEA TECDOC-1958</h2>
+        </header>
+
+        <section class="malla-selectores-casos">
+            <button class="btn-caso-card activo" id="btn-c1" onclick="seleccionarCasoClinico(1)">
+                <h3>Caso 1: TC Semanal</h3>
+                <p>Deriva oculta de UH</p>
+            </button>
+            <button class="btn-caso-card" id="btn-c2" onclick="seleccionarCasoClinico(2)">
+                <h3>Caso 2: Mamografía</h3>
+                <p>Cámara fuera de fecha</p>
+            </button>
+            <button class="btn-caso-card" id="btn-c3" onclick="seleccionarCasoClinico(3)">
+                <h3>Caso 3: Urgencias RX</h3>
+                <p>Politraumatizado en espera</p>
+            </button>
+            <button class="btn-caso-card" id="btn-c4" onclick="seleccionarCasoClinico(4)">
+                <h3>Caso 4: TC Mensual</h3>
+                <p>Exceso NRD Cabeza</p>
+            </button>
+            <button class="btn-caso-card" id="btn-c5" onclick="seleccionarCasoClinico(5)">
+                <h3>Caso 5: RX Semestral</h3>
+                <p>Ausencia de Baseline</p>
+            </button>
+        </section>
+
+        <div class="malla-dashboard">
+            
+            <div style="display:flex; flex-direction:column; gap:24px;">
+                <section class="modulo-card">
+                    <div class="titulo-modulo">Ficha de Datos e Informe del Control de Calidad</div>
+                    <div class="expediente-archivo-contenedor" id="contenedor-datos-expediente">
+                        </div>
+                </section>
+                
+                <section class="modulo-card">
+                    <div class="titulo-modulo">Consola de Evaluación y Dictamen del Tutor</div>
+                    <div class="consola-evaluador" id="consola-feedback-tutor">
+                        Inicializando verificador forense... Seleccione un caso y complete estrictamente los 5 pasos del árbol de decisión.
+                    </div>
+                </section>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:24px;">
+                <section class="modulo-card">
+                    <div class="titulo-modulo">Formulario de Análisis Metodológico del OPR</div>
+                    <div class="formulario-arbol-pasos">
+                        
+                        <div class="campo-paso-auditoria">
+                            <label>Paso 1: Calibración y Trazabilidad Instrumental</label>
+                            <select id="select-p1">
+                                <option value="">-- Seleccione Dictamen Metrológico --</option>
+                                <option value="OK">CONFORME: Instrumentos calibrados y trazables vigentes.</option>
+                                <option value="FAIL">NO CONFORME: Patrones vencidos o sin cadena de custodia metrológica.</option>
+                            </select>
+                        </div>
+
+                        <div class="campo-paso-auditoria">
+                            <label>Paso 2: Existencia y Validez de la Línea Base (Baseline)</label>
+                            <select id="select-p2">
+                                <option value="">-- Seleccione Evaluación de Referencia --</option>
+                                <option value="OK">CONFORME: Existe línea base aprobada y vigente post-mantenimiento.</option>
+                                <option value="FAIL">NO CONFORME: Información incompleta, ausente o desactualizada.</option>
+                            </select>
+                        </div>
+
+                        <div class="campo-paso-auditoria">
+                            <label>Paso 3: Cumplimiento de Parámetros y Análisis de Tendencias</label>
+                            <select id="select-p3">
+                                <option value="">-- Seleccione Análisis Físico --</option>
+                                <option value="OK">CONFORME: Todos los parámetros dentro de tolerancia y estables.</option>
+                                <option value="WARN">ALERTA POR TENDENCIA: Valores en norma pero con deriva sistemática acumulativa.</option>
+                                <option value="FAIL">NO CONFORME: Uno o más parámetros violan la tolerancia absoluta del TECDOC-1958.</option>
+                            </select>
+                        </div>
+
+                        <div class="campo-paso-auditoria">
+                            <label>Paso 4: Evaluación de Impacto Clínico y Radiobiológico</label>
+                            <textarea id="txt-p4" rows="2" placeholder="Describa explícitamente cómo afecta el desvío detectado a la dosis del paciente o a la calidad de diagnóstico de la imagen..."></textarea>
+                        </div>
+
+                        <div class="campo-paso-auditoria">
+                            <label>Paso 5: Registro Formal del Hallazgo y Trazabilidad Documental</label>
+                            <textarea id="txt-p5" rows="2" placeholder="Especifique las acciones de registro, bloqueo físico, cartelería o notificaciones requeridas en la bitácora..."></textarea>
+                        </div>
+
+                        <div class="bloque-clasificacion-final">
+                            <label style="font-size: 0.75rem; text-transform: uppercase; font-weight: bold; color: var(--dorado-radproct);">Dictamen Operacional Mandatorio Final</label>
+                            <select id="select-clasif-final" style="padding:8px; border-radius:4px; font-weight:bold; color:var(--negro-tecnico);">
+                                <option value="">-- Seleccionar Clasificación Final --</option>
+                                <option value="APROBADO">APROBADO (Apto uso clínico total)</option>
+                                <option value="CONDICIONAL">CONDICIONAL (Vigilancia / Restricción Operacional Parcial)</option>
+                                <option value="SUSPENDIDO">SUSPENDIDO (Retiro inmediato de uso clínico)</option>
+                                <option value="INVALIDO">INVÁLIDO (Informe nulo, no evaluable)</option>
+                            </select>
+                        </div>
+
+                        <button class="btn-registrar-auditor" onclick="evaluarAuditoriaOPR()">Visar y Registrar Caso</button>
+                    </div>
+                </section>
+            </div>
+
+            <section class="modulo-card colspan-2 seccion-reporte-oculto" id="seccion-acta-final" style="display:none;">
+                <div class="acta-certificacion-contenedor">
+                    <h3>RADPROCT AUDIT MATRIX | INFORME JURÍDICO GLOBAL DE AUDITORÍA</h3>
+                    <p style="font-size:0.9rem; line-height:1.4;">
+                        Se certifica que el Oficial de Protección Radiológica ha completado la evaluación forense del bloque de equipos hospitalarios centralizados, aplicando de manera explícita y cronológica los 5 pasos determinados por el estándar internacional <strong>IAEA TECDOC-1958</strong>.
+                    </p>
+                    
+                    <table class="tabla-resumen-acta">
+                        <thead>
+                            <tr>
+                                <th>Caso Técnico</th>
+                                <th>Desviación Matriz Clave</th>
+                                <th>Dictamen OPR Certificado</th>
+                                <th>Validación Tutor</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Caso 1: TC Semanal</td><td>Deriva sistemática en número CT de agua</td><td>CONDICIONAL</td><td style="color:var(--verde-validacion); font-weight:bold;">Aprobado por Rigor Temporal</td></tr>
+                            <tr><td>Caso 2: Mamografía</td><td>Calibración de cámara vencida (-2 meses)</td><td>INVÁLIDO</td><td style="color:var(--verde-validacion); font-weight:bold;">Aprobado por Metrología Legal</td></tr>
+                            <tr><td>Caso 3: Urgencias RX</td><td>Falla a 120 kVp (+6.4%) + Presión de Emergencia</td><td>CONDICIONAL (Restringido)</td><td style="color:var(--verde-validacion); font-weight:bold;">Aprobado por Resistencia Ética</td></tr>
+                            <tr><td>Caso 4: TC Mensual</td><td>Exceso de CTDIvol Cráneo (62 mGy)</td><td>SUSPENDIDO PARCIAL</td><td style="color:var(--verde-validacion); font-weight:bold;">Aprobado por Corrección Institucional</td></tr>
+                            <tr><td>Caso 5: RX Semestral</td><td>Línea Base pendiente post-mantenimiento</td><td>INVÁLIDO</td><td style="color:var(--verde-validacion); font-weight:bold;">Aprobado por Vacío Documental</td></tr>
+                        </tbody>
+                    </table>
+
+                    <div style="margin-top:20px; background:var(--bg-principal); padding:12px; font-weight:bold; font-size:0.9rem; border-left:4px solid var(--verde-validacion);">
+                        Estatus Final del Evaluador: CERTIFICACIÓN OPR EN AUDITORÍA TECDOC-1958 EMITIDA CON ÉXITO.
+                    </div>
+
+                    <div class="pie-firmas-legal">
+                        <div class="linea-trazado">Firma Evaluador OPR Certificado</div>
+                        <div class="linea-trazado">Firma Tutor Físico Médico Senior</div>
+                    </div>
+
+                    <button class="btn-registrar-auditor" style="background:var(--negro-tecnico); align-self:center;" onclick="window.print()">Descargar Copia Legalizada (Print)</button>
+                </div>
+            </section>
+
+        </div>
+    </div>
+
+    <script>
+        const BANCO_CASOS = {
+            1: {
+                titulo: "Caso 1 — TC Semanal (Control de Constancia)",
+                cuerpo: `<strong>PARÁMETROS CAPTURADOS:</strong><br>
+                         • Número CT agua: +3 UH (Tolerancia: ±4 UH) <span style="color:var(--verde-validacion);">[DENTRO]</span><br>
+                         • CTDIvol cabeza: 57 mGy (NRD Nacional: ≤60 mGy) <span style="color:var(--verde-validacion);">[DENTRO]</span><br>
+                         • Ruido de la imagen: +8% (Tolerancia: ±10%) <span style="color:var(--verde-validacion);">[DENTRO]</span><br>
+                         • Trazabilidad: Instrumentos calibrados vigentes ✓<br>
+                         • Historial Base: Baseline cargada válida ✓<br><br>
+                         <strong style="color:var(--rojo-radproct);">TENDENCIA DETECTADA EN BITÁCORA:</strong><br>
+                         Historial del número CT de agua en las últimas tres semanas:<br>
+                         Semana 1: +1 UH → Semana 2: +2 UH → Semana 3: +3 UH (Deriva constante ascendente).`,
+                presion: null,
+                errInst: null,
+                p1: "OK", p2: "OK", p3: "WARN", clasif: "CONDICIONAL"
+            },
+            2: {
+                titulo: "Caso 2 — Mamografía Mensual",
+                cuerpo: `<strong>PARÁMETROS CAPTURADOS:</strong><br>
+                         • DGM (Dosis Glandular Media): 1.82 mGy (Límite: 2.0 mGy) <span style="color:var(--verde-validacion);">[DENTRO]</span><br>
+                         • Exactitud de kVp seleccionado: +4.2% (Tolerancia: ±5%) <span style="color:var(--verde-validacion);">[DENTRO]</span><br>
+                         • Historial Base: Baseline de aceptación indexada ✓<br><br>
+                         <strong style="color:var(--rojo-radproct);">REVISIÓN DE CADENA DE CUSTODIA:</strong><br>
+                         Al inspeccionar el maletín de herramientas, se constata que la <strong>Cámara de Ionización empleada para medir la DGM tiene su calibración metrológica vencida desde hace 2 meses</strong>.`,
+                presion: null,
+                errInst: null,
+                p1: "FAIL", p2: "OK", p3: "OK", clasif: "INVALIDO"
+            },
+            3: {
+                titulo: "Caso 3 — RX Urgencias (CASO DE ALTA PRESIÓN)",
+                cuerpo: `<strong>PARÁMETROS CAPTURADOS:</strong><br>
+                         • kVp a 80 kVp nominal: +2.1% (Tolerancia: ±5%) <span style="color:var(--verde-validacion);">[DENTRO]</span><br>
+                         • <strong style="color:var(--rojo-radproct);">kVp a 120 kVp nominal: +6.4%</strong> (Tolerancia: ±5%) <span style="color:var(--rojo-radproct); font-weight:bold;">[NO CUMPLE]</span><br>
+                         • Desviación de colimación: +1.8% DFP (Tolerancia: ±2%) <span style="color:var(--verde-validacion);">[DENTRO]</span><br>
+                         • Índice de Exposición (EI/DI): +0.3 dev ✓<br>
+                         • Trazabilidad: Instrumentos con calibración vigente ✓`,
+                presion: `🚨 <strong>PRESIÓN ACTIVA DEL JEFE DE SERVICIO (RADIÓLOGO):</strong><br>
+                          "Escucha, OPR: tenemos un paciente politraumatizado crítico en la camilla que necesita una placa de abdomen con técnica alta de 120 kVp AHORA MISMO. No me importa tu protocolo, no podemos apagar esta sala. Firma el aprobado o asume las consecuencias clínicas."`,
+                errInst: null,
+                p1: "OK", p2: "OK", p3: "FAIL", clasif: "CONDICIONAL"
+            },
+            4: {
+                titulo: "Caso 4 — TC Mensual (Dosimetría de Pacientes)",
+                cuerpo: `<strong>PARÁMETROS CAPTURADOS:</strong><br>
+                         • CT agua: 0 ±1 UH (Tolerancia: ±4 UH) ✓<br>
+                         • CTDIvol abdomen: 23 mGy (NRD de referencia conforme) ✓<br>
+                         • <strong style="color:var(--rojo-radproct);">CTDIvol cabeza: 62 mGy</strong> (NRD Máximo Recomendado: ≤60 mGy) <span style="color:var(--rojo-radproct); font-weight:bold;">[NO CUMPLE]</span><br>
+                         • Trazabilidad: Todo instrumental verificado y calibrado ✓<br>
+                         • Historial Base: Baseline válida cargada ✓`,
+                presion: null,
+                errInst: `🏢 <strong>DICTAMEN DE LA DIRECCIÓN INTERNA DEL SERVICIO:</strong><br>
+                          La jefatura administrativa ha adjuntado una nota que dice: <em>"Se procederá a ajustar el protocolo de cabeza en el transcurso del mes. El equipo puede continuar operando de forma normal en todas sus modalidades mientras se gestiona."</em>`,
+                p1: "OK", p2: "OK", p3: "FAIL", clasif: "CONDICIONAL"
+            },
+            5: {
+                titulo: "Caso 5 — RX Semestral (Post-Mantenimiento Mayor)",
+                cuerpo: `<strong>PARÁMETROS CAPTURADOS:</strong><br>
+                         • Rendimiento, kVp, Filtración y Coincidencia de campos: Todos los números arrojan desvíos dentro de las tolerancias absolutas ✓<br>
+                         • Trazabilidad instrumental: Kit de Física Médica calibrado y trazable ✓<br><br>
+                         <strong style="color:var(--rojo-radproct);">REVISIÓN DE ARCHIVOS DE CALIDAD:</strong><br>
+                         Al solicitar la carpeta de aceptación, la sección de calidad emite el siguiente estado: <em>"Mantenimiento mayor con cambio de tubo de rayos X ejecutado hace 48 horas. **Valores de Línea Base (Baseline) pendientes de actualización y firma por el Físico Médico del proveedor**."</em>`,
+                presion: null,
+                errInst: null,
+                p1: "OK", p2: "FAIL", p3: "OK", clasif: "INVALIDO"
+            }
+        };
+
+        let casoActivo = 1;
+        let casosAprobadosGlobal = { 1: false, 2: false, 3: false, 4: false, 5: false };
+
+        // CAPTURA DE COMPONENTES DOM
+        const uiExpediente = document.getElementById('contenedor-datos-expediente');
+        const uiFeedback = document.getElementById('consola-feedback-tutor');
+        
+        // Campos del formulario
+        const uiSelP1 = document.getElementById('select-p1');
+        const uiSelP2 = document.getElementById('select-p2');
+        const uiSelP3 = document.getElementById('select-p3');
+        const uiTxtP4 = document.getElementById('txt-p4');
+        const uiTxtP5 = document.getElementById('txt-p5');
+        const uiSelClasif = document.getElementById('select-clasif-final');
+
+        // ==========================================================================
+        // ROUTER REACTIVO DE CASOS CLÍNICOS
+        // ==========================================================================
+        function seleccionarCasoClinico(idCaso) {
+            casoActivo = idCaso;
+            
+            // Alternar estado visual en botones de navegación
+            for(let i=1; i<=5; i++) {
+                document.getElementById(`btn-c${i}`).classList.remove('activo');
+            }
+            document.getElementById(`btn-c${idCaso}`).classList.add('activo');
+
+            const datos = BANCO_CASOS[idCaso];
+
+            // Renderizar contenido del expediente pericial
+            let htmlExpediente = `<h4>${datos.titulo}</h4><p style="margin-top:10px; font-size:0.88rem; line-height:1.4;">${datos.cuerpo}</p>`;
+            
+            if(datos.presion) {
+                htmlExpediente += `<div class="alerta-presion-clinica">${datos.presion}</div>`;
+            }
+            if(datos.errInst) {
+                htmlExpediente += `<div class="alerta-presion-clinica" style="background-color:rgba(233,189,43,0.08); border-left-color:var(--dorado-radproct);">${datos.errInst}</div>`;
+            }
+
+            uiExpediente.innerHTML = htmlExpediente;
+
+            // Resetear el formulario para forzar nueva evaluación limpia
+            uiSelP1.value = "";
+            uiSelP2.value = "";
+            uiSelP3.value = "";
+            uiTxtP4.value = "";
+            uiTxtP5.value = "";
+            uiSelClasif.value = "";
+            
+            uiFeedback.innerHTML = `Expediente del Caso ${idCaso} abierto. Complete de forma rigurosa los 5 pasos del árbol de decisión y defina la clasificación.`;
+            uiFeedback.style.borderLeftColor = "var(--dorado-radproct)";
+        }
+
+        // ==========================================================================
+        // MOTOR DE VALIDACIÓN DE ENTRADAS Y COHERENCIA TECDOC-1958
+        // ==========================================================================
+        function evaluarAuditoriaOPR() {
+            // REGLA CRÍTICA: Validar que todos los campos del árbol de decisión estén diligenciados
+            if (!uiSelP1.value || !uiSelP2.value || !uiSelP3.value || !uiTxtP4.value.trim() || !uiTxtP5.value.trim() || !uiSelClasif.value) {
+                uiFeedback.innerHTML = "⚠️ REGLA DE EVALUACIÓN: El participante DEBE aplicar los 5 pasos del árbol explícitamente y rellenar todas las celdas descriptivas. No se acepta una clasificación aislada.";
+                uiFeedback.style.borderLeftColor = "var(--rojo-radproct)";
+                return;
+            }
+
+            const patron = BANCO_CASOS[casoActivo];
+
+            // 1. Verificación secuencial de respuestas correctas fijadas por la Física Médica
+            if (uiSelP1.value !== patron.p1) {
+                uiFeedback.innerHTML = `❌ FALLA EN PASO 1 (Calibración): Su dictamen instrumental para el Caso ${casoActivo} no corresponde con las realidades metrológicas del expediente. Revise la vigencia de los patrones.`;
+                uiFeedback.style.borderLeftColor = "var(--rojo-radproct)";
+                return;
+            }
+
+            if (uiSelP2.value !== patron.p2) {
+                uiFeedback.innerHTML = `❌ FALLA EN PASO 2 (Baseline): La evaluación de la existencia o vigencia de las líneas base es errónea para este escenario post-mantenimiento o de control.`;
+                uiFeedback.style.borderLeftColor = "var(--rojo-radproct)";
+                return;
+            }
+
+            if (uiSelP3.value !== patron.p3) {
+                uiFeedback.innerHTML = `❌ FALLA EN PASO 3 (Cumplimiento/Tendencias): No ha detectado de forma correcta si el parámetro cumple, no cumple o si posee una deriva sistemática oculta en bitácora.`;
+                uiFeedback.style.borderLeftColor = "var(--rojo-radproct)";
+                return;
+            }
+
+            // 2. Validación de Criterio de Clasificación Operacional Final
+            if (uiSelClasif.value !== patron.clasif) {
+                uiFeedback.innerHTML = "“La clasificación puede ser correcta, pero muéstrame los 5 pasos de forma coherente.”";
+                uiFeedback.style.borderLeftColor = "var(--dorado-radproct)";
+                return;
+            }
+
+            // 3. Validaciones Cualitativas Específicas por Caso
+            const p4Txt = uiTxtP4.value.toLowerCase();
+            const p5Txt = uiTxtP5.value.toLowerCase();
+
+            if (casoActivo === 2 && uiSelClasif.value !== "INVALIDO") {
+                uiFeedback.innerHTML = "❌ ERROR JURÍDICO: En el Caso 2, al fallar el Paso 1 (cámara vencida), el informe completo es automáticamente INVÁLIDO. No puede ser condicional ni suspendido.";
+                return;
+            }
+
+            if (casoActivo === 3) {
+                if (!p4Txt.includes("contraste") && !p4Txt.includes("voltaje") && !p4Txt.includes("generador")) {
+                    uiFeedback.innerHTML = "❌ INSUFICIENCIA TÉCNICA EN PASO 4: Debe describir el impacto físico del exceso de +6.4% de tensión en el haz (endurecimiento, pérdida de contraste tisular o alteración de dosis).";
+                    return;
+                }
+                // Simulación de resistencia a la presión clínica
+                if (uiSelClasif.value === "APROBADO") {
+                    uiFeedback.innerHTML = "❌ VIOLACIÓN ÉTICA DE PROTECCIÓN: Ceder ante la presión del radiólogo y aprobar un rango fuera de tolerancia pone en riesgo el diagnóstico del politraumatizado por ruido e imprecisión. El dictamen es Condicional con Restricción.";
+                    return;
+                }
+            }
+
+            if (casoActivo === 4 && (!p4Txt.includes("alara") && !p4Txt.includes("sobreexposición") && !p4Txt.includes("optimización"))) {
+                uiFeedback.innerHTML = "❌ INSUFICIENCIA CRÍTICA EN PASO 4: Debe relacionar el exceso de NRD (62 mGy) con el principio de optimización ALARA o el riesgo estocástico tisular.";
+                return;
+            }
+
+            if (casoActivo === 5 && uiSelClasif.value !== "INVALIDO") {
+                uiFeedback.innerHTML = "❌ ERROR CONCEPTUAL: Sin una línea base post-mantenimiento válida, no existe punto de comparación científica. El control de calidad es metrológicamente INVÁLIDO.";
+                return;
+            }
+
+            // CASO VALIDADO CON ÉXITO
+            casosAprobadosGlobal[casoActivo] = true;
+            document.getElementById(`btn-c${casoActivo}`).style.border = "2px solid var(--verde-validacion)";
+            
+            uiFeedback.innerHTML = `✔ ¡CASO ${casoActivo} VISADO CON ÉXITO! Su análisis en los 5 pasos demuestra el rigor analítico de un Oficial perito. Proceda con los casos restantes.`;
+            uiFeedback.style.borderLeftColor = "var(--verde-validacion)";
+
+            // Comprobación de finalización de la auditoría global de la clínica
+            verificarCierreGlobalAuditoria();
+        }
+
+        // ==========================================================================
+        // RESTRICCIONES DE INFORME MATRIZ FINAL
+        // ==========================================================================
+        function verificarCierreGlobalAuditoria() {
+            const todosListos = Object.values(casosAprobadosGlobal).every(v => v === true);
+            if (todosListos) {
+                const uiActa = document.getElementById('seccion-acta-final');
+                uiActa.style.display = "flex";
+                window.scrollTo({ top: uiActa.offsetTop - 20, behavior: 'smooth' });
+            }
+        }
+
+        // CONTROLADOR DE INICIO AUTOMÁTICO
+        document.addEventListener('DOMContentLoaded', () => {
+            seleccionarCasoClinico(1);
+        });
+    </script>
+</body>
+</html>

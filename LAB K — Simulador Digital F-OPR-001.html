@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LAB K — Formulario Digital F-OPR-001</title>
+    <style>
+        /* ==========================================================================
+           1. MANUAL DE ESTILO E IDENTIDAD VISUAL RADPROCT
+           ========================================================================== */
+        :root {
+            --bg-principal: #F6F4F1;
+            --rojo-radproct: #E63821;
+            --dorado-radproct: #E9BD2B;
+            --negro-tecnico: #292B2D;
+            --verde-validacion: #1B5E20;
+            --blanco: #FFFFFF;
+            --gris-borde: #DEDAD3;
+            --gris-fondo: #FAF9F7;
+            --transicion: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            --sombra-suave: 0 4px 12px rgba(41, 43, 45, 0.04);
+            --sombra-elegante: 0 10px 25px rgba(41, 43, 45, 0.06);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Calibri', 'Segoe UI', sans-serif;
+            background-color: var(--bg-principal);
+            color: var(--negro-tecnico);
+            min-height: 100vh;
+            padding: 80px 24px 40px 24px; /* Espaciado por header fijo */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Header Fijo Superior */
+        .header-fijo-top {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 60px;
+            background-color: var(--negro-tecnico);
+            border-bottom: 3px solid var(--rojo-radproct);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 40px;
+            z-index: 1000;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        .header-fijo-top .brand-left {
+            color: var(--rojo-radproct);
+            font-weight: 900;
+            font-size: 1.4rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .header-fijo-top .brand-right {
+            color: var(--dorado-radproct);
+            font-weight: 700;
+            font-size: 0.9rem;
+            letter-spacing: 2px;
+        }
+
+        .contenedor-app {
+            max-width: 1400px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .titulos-seccion-head {
+            margin-bottom: 10px;
+        }
+        .titulos-seccion-head h1 { font-size: 1.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: -0.5px; }
+        .titulos-seccion-head h2 { font-size: 1rem; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        /* Malla Grid principal */
+        .malla-paneles {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 24px;
+        }
+        @media (max-width: 1150px) { .malla-paneles { grid-template-columns: 1fr; } }
+
+        /* Paneles o Módulos */
+        .panel-modulo-tarjeta {
+            background-color: var(--blanco);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: var(--sombra-elegante);
+            border: 1px solid var(--gris-borde);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            transition: var(--transicion);
+        }
+
+        .titulo-interno-panel {
+            font-size: 1.15rem;
+            text-transform: uppercase;
+            font-weight: bold;
+            letter-spacing: 0.3px;
+            border-bottom: 2px solid var(--bg-principal);
+            padding-bottom: 8px;
+            color: var(--negro-tecnico);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Configuración de controles e inputs formulario */
+        .malla-formulario-campos {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+        @media (max-width: 600px) { .malla-formulario-campos { grid-template-columns: 1fr; } }
+
+        .item-control-input {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .item-control-input label { font-size: 0.82rem; font-weight: bold; text-transform: uppercase; color: #555; }
+        .item-control-input input, .item-control-input select {
+            padding: 10px 12px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            border-radius: 6px;
+            border: 2px solid var(--gris-borde);
+            background-color: var(--bg-principal);
+            outline: none;
+            transition: var(--transicion);
+            color: var(--negro-tecnico);
+        }
+        .item-control-input input:focus, .item-control-input select:focus {
+            border-color: var(--rojo-radproct);
+            background-color: var(--blanco);
+            box-shadow: 0 0 0 3px rgba(230, 56, 33, 0.08);
+        }
+
+        /* ==========================================================================
+           2. FORMATO DE ECUACIONES CIENTÍFICAS
+           ========================================================================== */
+        .bloque-formula-matematica {
+            background-color: var(--gris-fondo);
+            border-radius: 8px;
+            padding: 14px;
+            border: 1px dashed var(--gris-borde);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .f-estructura { font-family: 'Consolas', 'Courier New', monospace; font-size: 1rem; font-weight: bold; text-align: center; color: var(--negro-tecnico); }
+        .f-sustitucion { font-family: 'Consolas', 'Courier New', monospace; font-size: 0.88rem; text-align: center; color: #666; }
+        .f-resultado { font-family: 'Consolas', 'Courier New', monospace; font-size: 1.15rem; font-weight: bold; text-align: center; color: var(--rojo-radproct); border-top: 1px solid rgba(0,0,0,0.06); padding-top: 4px; margin-top: 4px; }
+        .f-interpretacion { font-size: 0.84rem; line-height: 1.4; color: #4A4D52; }
+
+        .sub-malla-tarjetas-analisis {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        @media (max-width: 600px) { .sub-malla-tarjetas-analisis { grid-template-columns: 1fr; } }
+
+        /* ==========================================================================
+           3. ESTADOS DE CALIBRACIÓN Y ALERTAS DINÁMICAS (SHAKE & GLOW)
+           ========================================================================== */
+        .panel-modulo-tarjeta.cal-invalida {
+            border-color: var(--rojo-radproct) !important;
+            box-shadow: 0 0 20px rgba(230, 56, 33, 0.15) !important;
+            animation: shakeFrame 0.4s ease-in-out;
+        }
+        .panel-modulo-tarjeta.cal-valida {
+            border-color: var(--dorado-radproct) !important;
+            box-shadow: 0 0 15px rgba(233, 189, 43, 0.1) !important;
+        }
+
+        @keyframes shakeFrame {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+
+        .banner-alerta-metrologica {
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-size: 0.88rem;
+            font-weight: bold;
+            display: none;
+            line-height: 1.3;
+        }
+        .banner-alerta-metrologica.fail { display: block; background-color: rgba(230, 56, 33, 0.06); border: 1px solid var(--rojo-radproct); color: #5c1109; }
+        .banner-alerta-metrologica.ok { display: block; background-color: rgba(27, 94, 32, 0.06); border: 1px solid var(--verde-validacion); color: var(--verde-validacion); }
+
+        /* Semáforo de Calidad Operacional */
+        .bloque-semaforo-snr {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 14px;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            transition: var(--transicion);
+        }
+        .bloque-semaforo-snr .led-circulo { width: 24px; height: 24px; border-radius: 50%; background: #DDD; flex-shrink: 0; transition: var(--transicion); }
+        .bloque-semaforo-snr .txt-contenido { display: flex; flex-direction: column; gap: 2px; }
+        .bloque-semaforo-snr .txt-status-titulo { font-weight: bold; text-transform: uppercase; font-size: 0.9rem; }
+        .bloque-semaforo-snr .txt-status-desc { font-size: 0.82rem; color: #555; }
+
+        .snr-rojo { background-color: rgba(230, 56, 33, 0.05); border-color: rgba(230, 56, 33, 0.15); }
+        .snr-rojo .led-circulo { background-color: var(--rojo-radproct); box-shadow: 0 0 10px var(--rojo-radproct); }
+        .snr-rojo .txt-status-titulo { color: var(--rojo-radproct); }
+
+        .snr-dorado { background-color: rgba(233, 189, 43, 0.05); border-color: rgba(233, 189, 43, 0.15); }
+        .snr-dorado .led-circulo { background-color: var(--dorado-radproct); box-shadow: 0 0 10px var(--dorado-radproct); }
+        .snr-dorado .txt-status-titulo { color: #A07A03; }
+
+        .snr-verde { background-color: rgba(27, 94, 32, 0.05); border-color: rgba(27, 94, 32, 0.15); }
+        .snr-verde .led-circulo { background-color: var(--verde-validacion); box-shadow: 0 0 10px var(--verde-validacion); }
+        .snr-verde .txt-status-titulo { color: var(--verde-validacion); }
+
+        /* Evaluación Criterio Regulatorio */
+        .bloque-eval-regulatoria {
+            padding: 14px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 0.95rem;
+            text-align: center;
+            border: 2px solid transparent;
+            text-transform: uppercase;
+            transition: var(--transicion);
+        }
+        .bloque-eval-regulatoria.excede { background-color: rgba(230, 56, 33, 0.08); border-color: var(--rojo-radproct); color: var(--rojo-radproct); box-shadow: 0 0 10px rgba(230, 56, 33, 0.1); }
+        .bloque-eval-regulatoria.cumple { background-color: rgba(27, 94, 32, 0.08); border-color: var(--verde-validacion); color: var(--verde-validacion); box-shadow: 0 0 10px rgba(27, 94, 32, 0.1); }
+
+        /* Input con Error de validación obligatorio */
+        .input-error-obligatorio { border-color: var(--rojo-radproct) !important; background-color: rgba(230, 56, 33, 0.02) !important; animation: shakeFrame 0.35s ease-in-out; }
+
+        /* ==========================================================================
+           4. WIDGETS Y VISUALIZACIONES CIENTÍFICAS
+           ========================================================================== */
+        .sub-contenedor-graficos {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-top: 4px;
+        }
+        @media (max-width: 500px) { .sub-contenedor-graficos { grid-template-columns: 1fr; } }
+        
+        .widget-cientifico-barra {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            background: var(--gris-fondo);
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid var(--gris-borde);
+        }
+        .widget-cientifico-barra .lbl-w { font-size: 0.75rem; font-weight: bold; text-transform: uppercase; color: #666; }
+        .widget-cientifico-barra .track-w { background: #DDDBCB; height: 8px; border-radius: 4px; overflow: hidden; }
+        .widget-cientifico-barra .fill-w { height: 100%; width: 0%; transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1); background-color: var(--negro-tecnico); }
+        .widget-cientifico-barra .fill-w.rojo { background-color: var(--rojo-radproct); }
+        .widget-cientifico-barra .fill-w.dorado { background-color: var(--dorado-radproct); }
+        .widget-cientifico-barra .fill-w.verde { background-color: var(--verde-validacion); }
+
+        /* ==========================================================================
+           5. CONTROLADOR ACCIÓN CENTRAL DE FLUJO Y REPORTING INTERFACE
+           ========================================================================== */
+        .btn-accion-principal-generar {
+            grid-column: 1 / -1;
+            background-color: var(--rojo-radproct);
+            color: var(--blanco);
+            border: none;
+            padding: 16px;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(230, 56, 33, 0.2);
+            transition: var(--transicion);
+            text-align: center;
+        }
+        .btn-accion-principal-generar:hover { background-color: #C72F1A; transform: translateY(-1px); box-shadow: 0 6px 16px rgba(230, 56, 33, 0.3); }
+
+        /* Panel de Informe Final */
+        .panel-modulo-tarjeta.colspan-completo { grid-column: 1 / -1; display: none; }
+
+        .formato-documento-imprimible {
+            background-color: var(--blanco);
+            border: 2px solid var(--negro-tecnico);
+            border-radius: 4px;
+            padding: 40px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            overflow: hidden;
+        }
+
+        /* Marca de Agua Forense */
+        .formato-documento-imprimible::before {
+            content: "Radproct SAFERAY FOR ALL";
+            position: absolute;
+            font-size: 3.8rem;
+            font-weight: 900;
+            color: rgba(41, 43, 45, 0.03);
+            text-transform: uppercase;
+            transform: rotate(-30deg);
+            width: 150%;
+            height: 150%;
+            top: 10%;
+            left: -10%;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        .formato-documento-imprimible h3 {
+            font-size: 1.3rem;
+            text-align: center;
+            border-bottom: 2px solid var(--negro-tecnico);
+            padding-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .malla-reporte-bloques {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            background-color: var(--gris-fondo);
+            padding: 16px;
+            border-radius: 6px;
+            border: 1px solid var(--gris-borde);
+        }
+        @media (max-width: 900px) { .malla-reporte-bloques { grid-template-columns: 1fr 1fr; } }
+        @media (max-width: 500px) { .malla-reporte-bloques { grid-template-columns: 1fr; } }
+
+        .bloque-item-reporte { font-size: 0.88rem; }
+        .bloque-item-reporte strong { display: block; font-size: 0.72rem; text-transform: uppercase; color: #666; letter-spacing: 0.3px; }
+        .bloque-item-reporte span { font-family: monospace; font-weight: bold; color: var(--negro-tecnico); }
+
+        .cuadro-conclusion-final-reporte {
+            border-left: 5px solid var(--negro-tecnico);
+            background-color: var(--bg-principal);
+            padding: 14px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            line-height: 1.4;
+        }
+
+        .pie-firmas-autorizacion {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 40px;
+            font-family: monospace;
+            font-size: 0.75rem;
+        }
+        .linea-trazado-firma { border-top: 1px solid #000; width: 220px; text-align: center; padding-top: 4px; }
+
+        .btn-imprimir-ejecutar {
+            background-color: var(--negro-tecnico);
+            color: var(--blanco);
+            border: none;
+            padding: 14px 30px;
+            font-size: 1rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: var(--transicion);
+            align-self: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .btn-imprimir-ejecutar:hover { background-color: #424548; }
+
+        /* ==========================================================================
+           6. HOJA DE ESTILOS CSS EXCLUSIVA PARA IMPRESIÓN (MEDIA PRINT)
+           ========================================================================== */
+        @media print {
+            body { background: white; padding: 0; color: black; }
+            .header-fijo-top, .titulos-seccion-head, .malla-paneles, .btn-accion-principal-generar, .btn-imprimir-ejecutar {
+                display: none !important;
+            }
+            .panel-modulo-tarjeta.colspan-completo { display: flex !important; border: none; box-shadow: none; padding: 0; }
+            .formato-documento-imprimible { border: none; padding: 0; }
+            .malla-reporte-bloques { background-color: #F9F9F9 !important; -webkit-print-color-adjust: exact; }
+            .cuadro-conclusion-final-reporte { background-color: #EAEAEA !important; -webkit-print-color-adjust: exact; border-left-color: #000 !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="header-fijo-top">
+        <div class="brand-left">Radproct</div>
+        <div class="brand-right">SAFERAY FOR ALL</div>
+    </header>
+
+    <div class="contenedor-app">
+        
+        <div class="titulos-seccion-head">
+            <h1>LAB K — Formulario Digital F-OPR-001</h1>
+            <h2>Registro operacional y validación radiológica para licenciamiento nuclear</h2>
+        </div>
+
+        <main class="malla-paneles">
+            
+            <section class="panel-modulo-tarjeta" id="modulo-1-card">
+                <div class="titulo-interno-panel">1. Especificaciones de Identificación e Historial Metrológico</div>
+                
+                <div class="malla-formulario-campos">
+                    <div class="item-control-input">
+                        <label for="m1-modelo">Modelo del Instrumento *</label>
+                        <input type="text" id="m1-modelo" value="Radproct SmartGM-3">
+                    </div>
+                    <div class="item-control-input">
+                        <label for="m1-serial">Número de Serie (S/N) *</label>
+                        <input type="text" id="m1-serial" value="SN-8842-NUK">
+                    </div>
+                    <div class="item-control-input">
+                        <label for="m1-tipo">Tipo de Detector *</label>
+                        <select id="m1-tipo">
+                            <option value="Geiger-Mueller">Geiger-Mueller (Ventana de Mica)</option>
+                            <option value="Cámara de Ionización">Cámara de Ionización de Aire</option>
+                            <option value="Centellador NaI(Tl)">Centellador Sólido NaI(Tl)</option>
+                        </select>
+                    </div>
+                    <div class="item-control-input">
+                        <label for="m1-operador">Operador Responsable OPR *</label>
+                        <input type="text" id="m1-operador" placeholder="Ej. Ing. Carlos Gómez">
+                    </div>
+                    <div class="item-control-input">
+                        <label for="m1-fecha-cal">Fecha de Calibración *</label>
+                        <input type="date" id="m1-fecha-cal">
+                    </div>
+                    <div class="item-control-input">
+                        <label for="m1-fecha-venc">Fecha de Vencimiento Legal *</label>
+                        <input type="date" id="m1-fecha-venc">
+                    </div>
+                    <div class="item-control-input" style="grid-column: 1 / -1;">
+                        <label for="m1-area">Área o Instalación de Monitoreo *</label>
+                        <input type="text" id="m1-area" placeholder="Ej. Sala 2 de Medicina Nuclear - Gammagrafía">
+                    </div>
+                </div>
+
+                <div class="banner-alerta-metrologica" id="m1-banner-status">Esperando asignación de fechas...</div>
+            </section>
+
+            <section class="panel-modulo-tarjeta">
+                <div class="titulo-interno-panel">2. Parámetros de Corrección Ambiental Atmosférica</div>
+                
+                <div class="malla-formulario-campos">
+                    <div class="item-control-input">
+                        <label for="m2-temp">Temperatura T (°C)</label>
+                        <input type="number" id="m2-temp" value="22.0" step="any">
+                    </div>
+                    <div class="item-control-input">
+                        <label for="m2-presion">Presión Barométrica P (kPa)</label>
+                        <input type="number" id="m2-presion" value="101.3" step="any">
+                    </div>
+                    <div class="item-control-input" style="grid-column: 1 / -1;">
+                        <label for="m2-humedad">Humedad Relativa (%)</label>
+                        <input type="number" id="m2-humedad" value="55" min="0" max="100">
+                    </div>
+                </div>
+
+                <div class="bloque-formula-matematica">
+                    <div class="f-estructura">kTP = ((273.15 + T) / 293.15) × (101.3 / P)</div>
+                    <div class="f-sustitucion" id="m2-f-sust">-</div>
+                    <div class="f-resultado" id="m2-f-res">kTP = 1.000</div>
+                    <p class="f-interpretacion"><strong>Análisis Físico:</strong> Modula la variación del factor de respuesta debido al cambio en la densidad de masa de aire dentro del volumen del detector gaseoso abierto.</p>
+                </div>
+            </section>
+
+            <section class="panel-modulo-tarjeta">
+                <div class="titulo-interno-panel">3. Establecimiento de Línea de Base de Fondo de Área</div>
+                
+                <div class="malla-formulario-campos">
+                    <div class="item-control-input">
+                        <label for="m3-nfondo">Cuentas Colectadas de Fondo (N_fondo)</label>
+                        <input type="number" id="m3-nfondo" value="120" min="0">
+                    </div>
+                    <div class="item-control-input">
+                        <label for="m3-tfondo">Tiempo de Conteo Fondo (min)</label>
+                        <input type="number" id="m3-tfondo" value="3" min="0.01" step="any">
+                    </div>
+                </div>
+
+                <div class="sub-malla-tarjetas-analisis">
+                    <div class="bloque-formula-matematica">
+                        <div style="font-size:0.75rem; font-weight:bold; color:#666; text-transform:uppercase;">Error Poisson Fondo (σ_B)</div>
+                        <div class="f-estructura">σ_B = √N_fondo</div>
+                        <div class="f-resultado" id="m3-f-sigma">- c</div>
+                    </div>
+                    <div class="bloque-formula-matematica">
+                        <div style="font-size:0.75rem; font-weight:bold; color:#666; text-transform:uppercase;">Incertidumbre Fondo</div>
+                        <div class="f-estructura">% e_B = (σ_B / N_f) × 100</div>
+                        <div class="f-resultado" id="m3-f-incert">- %</div>
+                    </div>
+                </div>
+
+                <div class="bloque-formula-matematica" style="border-style:solid; border-color:var(--gris-borde);">
+                    <div class="f-estructura" style="color:var(--negro-tecnico);" id="m3-f-tasa-res">Tasa de Fondo = 0.00 cpm</div>
+                    <div class="f-interpretacion" id="m3-txt-dictamen-fondo" style="text-align:center; font-weight:bold; margin-top:2px;">-</div>
+                </div>
+            </section>
+
+            <section class="panel-modulo-tarjeta">
+                <div class="titulo-interno-panel">4. Adquisición de Cuentas Operacionales y Estadística Combinada</div>
+                
+                <div class="malla-formulario-campos">
+                    <div class="item-control-input">
+                        <label for="m4-ntotal">Cuentas Totales Brutas (N_total)</label>
+                        <input type="number" id="m4-ntotal" value="850" min="0">
+                    </div>
+                    <div class="item-control-input">
+                        <label for="m4-ttotal">Tiempo Conteo Muestra (min)</label>
+                        <input type="number" id="m4-ttotal" value="3" min="0.01" step="any">
+                    </div>
+                    <div class="item-control-input" style="grid-column: 1 / -1;">
+                        <label for="m4-factor">Factor de Calibración Neto (μSv/h por CPS)</label>
+                        <input type="number" id="m4-factor" value="0.042" step="any">
+                    </div>
+                </div>
+
+                <div class="sub-malla-tarjetas-analisis">
+                    <div class="bloque-formula-matematica">
+                        <div style="font-size:0.72rem; font-weight:bold; color:#666; text-transform:uppercase;">Señal Neta Real</div>
+                        <div class="f-estructura">S = N_total - N_fondo</div>
+                        <div class="f-resultado" id="m4-f-neta">- c</div>
+                    </div>
+                    <div class="bloque-formula-matematica">
+                        <div style="font-size:0.72rem; font-weight:bold; color:#666; text-transform:uppercase;">Error Combinado (σ)</div>
+                        <div class="f-estructura">σ = √(N_t + N_f)</div>
+                        <div class="f-resultado" id="m4-f-sigma">- c</div>
+                    </div>
+                    <div class="bloque-formula-matematica">
+                        <div style="font-size:0.72rem; font-weight:bold; color:#666; text-transform:uppercase;">Umbral Currie (MDA)</div>
+                        <div class="f-estructura">4.65×√N_f + 2.71</div>
+                        <div class="f-resultado" id="m4-f-mda">- c</div>
+                    </div>
+                    <div class="bloque-formula-matematica">
+                        <div style="font-size:0.72rem; font-weight:bold; color:#666; text-transform:uppercase;">Incertidumbre Muestra</div>
+                        <div class="f-estructura">(σ / S) × 100</div>
+                        <div class="f-resultado" id="m4-f-incert">- %</div>
+                    </div>
+                </div>
+
+                <div class="bloque-formula-matematica">
+                    <div class="f-estructura">Tasa Equivalente de Dosis Final Corregida</div>
+                    <div class="f-resultado" id="m4-f-dosis-final" style="font-size:1.4rem; color:var(--rojo-radproct);">0.0000 μSv/h</div>
+                </div>
+
+                <div class="bloque-semaforo-snr snr-rojo" id="m4-visual-semaforo">
+                    <div class="led-circulo"></div>
+                    <div class="txt-contenido">
+                        <div class="txt-status-titulo" id="m4-txt-semaforo-titulo">Evaluando Filtros...</div>
+                        <div class="txt-status-desc" id="m4-txt-semaforo-desc">-</div>
+                    </div>
+                </div>
+
+                <div class="sub-contenedor-graficos">
+                    <div class="widget-cientifico-barra">
+                        <div class="lbl-w">Relación Señal/Ruido (SNR Mapeado)</div>
+                        <div class="track-w"><div class="fill-w verde" id="w-fill-snr"></div></div>
+                    </div>
+                    <div class="widget-cientifico-barra">
+                        <div class="lbl-w">Balance de Señal Neta vs MDA Currie</div>
+                        <div class="track-w"><div class="fill-w dorado" id="w-fill-mda"></div></div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel-modulo-tarjeta">
+                <div class="titulo-interno-panel">5. Mapeo de Restricciones y Confrontación Regulatoria Legal</div>
+                
+                <div class="item-control-input">
+                    <label for="m5-limite">Límite Legal Autorizado de la Licencia (μSv/h) *</label>
+                    <input type="number" id="m5-limite" value="2.5" step="any">
+                </div>
+
+                <div class="bloque-eval-regulatoria cumple" id="m5-visual-eval">
+                    Evaluando Restricciones...
+                </div>
+
+                <div class="bloque-formula-matematica" style="background:#FFF;">
+                    <div style="font-size:0.8rem; font-weight:bold; text-transform:uppercase; margin-bottom:4px;">Recomendación Técnica OPR:</div>
+                    <p class="f-interpretacion" id="m5-txt-recomendacion" style="color:#555;">-</p>
+                </div>
+                
+                <div class="widget-cientifico-barra" style="margin-top:auto;">
+                    <div class="lbl-w">Tasa de Dosis Colectada vs Restricción de Licencia Legal</div>
+                    <div class="track-w"><div class="fill-w rojo" id="w-fill-limite"></div></div>
+                </div>
+            </section>
+
+            <button class="btn-accion-principal-generar" id="btn-trigger-informe" onclick="procesarYCompilarInformeOPR()">Firmar Digitalmente y Generar Informe F-OPR-001</button>
+
+            <section class="panel-modulo-tarjeta colspan-completo" id="modulo-informe-seccion">
+                <div class="titulo-interno-panel">6. Vista de Documento de Trazabilidad Forense Generado</div>
+                
+                <div class="formato-documento-imprimible" id="area-print-document">
+                    <h3>RADPROCT | SAFERAY FOR ALL<br><span style="font-size:0.8rem; font-weight:normal; color:#444;">ACTA DE AUDITORÍA DE INSPECCIÓN RADIOLÓGICA (F-OPR-001)</span></h3>
+                    
+                    <div class="sub-head-form">
+                        <div>CÓDIGO DOCUMENTAL: REG-OPR-2026-NUK</div>
+                        <div>Fecha/Hora Emisión: <span id="inf-txt-fecha">-</span></div>
+                    </div>
+
+                    <p style="font-size:0.9rem; font-weight:bold; text-transform:uppercase; margin-bottom:-4px;">1. Datos de Configuración Metrológica:</p>
+                    <div class="malla-reporte-bloques">
+                        <div class="bloque-item-reporte"><strong>Instrumento Empleado:</strong> <span id="inf-det-modelo">-</span></div>
+                        <div class="bloque-item-reporte"><strong>Número de Serie:</strong> <span id="inf-det-serial">-</span></div>
+                        <div class="bloque-item-reporte"><strong>Detector Tipo:</strong> <span id="inf-det-tipo">-</span></div>
+                        <div class="bloque-item-reporte"><strong>Vencimiento Calibración:</strong> <span id="inf-det-venc">-</span></div>
+                        <div class="bloque-item-reporte" style="grid-column: 1 / span 2;"><strong>Oficial de Protección (OPR):</strong> <span id="inf-det-operador">-</span></div>
+                        <div class="bloque-item-reporte" style="grid-column: 3 / span 2;"><strong>Zona / Perímetro Auditado:</strong> <span id="inf-det-area">-</span></div>
+                    </div>
+
+                    <p style="font-size:0.9rem; font-weight:bold; text-transform:uppercase; margin-bottom:-4px;">2. Telemetría de Radionucleidos Colectada:</p>
+                    <div class="malla-reporte-bloques">
+                        <div class="bloque-item-reporte"><strong>Cuentas Brutas Totales:</strong> <span id="inf-dat-brutas">- c</span></div>
+                        <div class="bloque-item-reporte"><strong>Fondo Ambiental Isolado:</strong> <span id="inf-dat-fondo">- c</span></div>
+                        <div class="bloque-item-reporte"><strong>Señal Neta Colectada:</strong> <span id="inf-dat-neta" style="color:var(--rojo-radproct);">- c</span></div>
+                        <div class="bloque-item-reporte"><strong>Umbral Crítico Currie:</strong> <span id="inf-dat-mda">- c</span></div>
+                        <div class="bloque-item-reporte"><strong>Factor Densidad Aire kTP:</strong> <span id="inf-dat-ktp">-</span></div>
+                        <div class="bloque-item-reporte"><strong>Desviación Absoluta (σ):</strong> <span id="inf-dat-sigma">- c</span></div>
+                        <div class="bloque-item-reporte"><strong>Error Relativo Estocástico:</strong> <span id="inf-dat-incert">- %</span></div>
+                        <div class="bloque-item-reporte"><strong>Relación Señal/Ruido (SNR):</strong> <span id="inf-dat-snr">-</span></div>
+                    </div>
+
+                    <div class="bloque-reporte-bloques" style="padding:12px; display:flex; justify-content:space-between; font-size:0.95rem; border:1px solid var(--gris-borde);">
+                        <div><strong>Tasa Equivalente de Dosis Final Declarada:</strong> <span id="inf-dat-dosis" style="font-family:monospace; font-weight:bold; color:var(--rojo-radproct); font-size:1.1rem;">- μSv/h</span></div>
+                        <div><strong>Límite de Restricción Legal:</strong> <span id="inf-dat-limite" style="font-family:monospace; font-weight:bold;">- μSv/h</span></div>
+                    </div>
+
+                    <div class="cuadro-conclusion-final-reporte">
+                        <strong>Dictamen y Certificación del OPR Responsable:</strong><br>
+                        <span id="inf-dat-conclusion" style="font-weight:normal; color:#222;">-</span>
+                    </div>
+
+                    <div class="pie-firmas-autorizacion">
+                        <div class="linea-trazado-firma">Firma del Oficial OPR Evaluador</div>
+                        <div class="linea-trazado-firma" style="border-top-style:dashed;">Sello de Custodia de Instalación</div>
+                    </div>
+                </div>
+
+                <button class="btn-imprimir-ejecutar" onclick="window.print()">Ejecutar Impresión Física del Formato</button>
+            </section>
+
+        </main>
+    </div>
+
+    <script>
+        // VARIABLE GLOBAL COMPILADORA DE REGLAS DE NEGOCIO METROLÓGICO
+        let calibracionFaseVigente = true;
+
+        // CAPTURA DE INPUTS DEL DOM
+        const inputsMonitoreo = [
+            document.getElementById('m1-modelo'), document.getElementById('m1-serial'),
+            document.getElementById('m1-tipo'), document.getElementById('m1-operador'),
+            document.getElementById('m1-fecha-cal'), document.getElementById('m1-fecha-venc'),
+            document.getElementById('m1-area'), document.getElementById('m2-temp'),
+            document.getElementById('m2-presion'), document.getElementById('m2-humedad'),
+            document.getElementById('m3-nfondo'), document.getElementById('m3-tfondo'),
+            document.getElementById('m4-ntotal'), document.getElementById('m4-ttotal'),
+            document.getElementById('m4-factor'), document.getElementById('m5-limite')
+        ];
+
+        // ==========================================================================
+        // ENTORNO DE VALIDACIÓN ASÍNCRONA DE CALIBRACIÓN REGLAMENTARIA
+        // ==========================================================================
+        function realizarAuditoriaFechasCalibracion() {
+            const uiFechaVenc = document.getElementById('m1-fecha-venc');
+            const cardM1 = document.getElementById('modulo-1-card');
+            const banner = document.getElementById('m1-banner-status');
+
+            if (!uiFechaVenc.value) {
+                banner.className = "banner-alerta-metrologica";
+                banner.style.display = "none";
+                return;
+            }
+
+            const fechaVencimiento = new Date(uiFechaVenc.value);
+            const fechaActualSistema = new Date();
+
+            // Resetear clases animadas cosméticas
+            cardM1.classList.remove('cal-invalida', 'cal-valida');
+            banner.className = "banner-alerta-metrologica";
+
+            if (fechaVencimiento < fechaActualSistema) {
+                // --- INFRACCIÓN REGLAMENTARIA: CALIBRACIÓN EXPIRADA ---
+                calibracionFaseVigente = false;
+                cardM1.classList.add('cal-invalida');
+                banner.classList.add('fail');
+                banner.innerHTML = "⚠️ ¡ADVERTENCIA! Instrumento fuera de trazabilidad metrológica. La calibración vencida anula la validez legal de las mediciones y no debe ser utilizado para decisiones operacionales en la instalación.";
+                document.getElementById('modulo-informe-seccion').style.display = "none"; // Bloqueo de emisión inmediato
+            } else {
+                // --- CONFORME: CERTIFICADO AL DÍA ---
+                calibracionFaseVigente = true;
+                cardM1.classList.add('cal-valida');
+                banner.classList.add('ok');
+                banner.innerHTML = "✔ Calibración vigente. El detector cuenta con soporte metrológico legal para el procesamiento de dosis.";
+            }
+        }
+
+        // ==========================================================================
+        // NÚCLEO DE PROCESAMIENTO MATEMÁTICO CENTRAL EN TIEMPO REAL
+        // ==========================================================================
+        function ejecutarCicloComputoFisico() {
+            // Inyectar auditoría de vigencia automatizada
+            realizarAuditoriaFechasCalibracion();
+
+            // Extracción y casteo de variables operacionales
+            const T = parseFloat(document.getElementById('m2-temp').value) || 0;
+            const P = parseFloat(document.getElementById('m2-presion').value) || 1;
+            const nFondo = parseFloat(document.getElementById('m3-nfondo').value) || 0;
+            const tFondo = parseFloat(document.getElementById('m3-tfondo').value) || 1;
+            const nTotal = parseFloat(document.getElementById('m4-ntotal').value) || 0;
+            const tTotal = parseFloat(document.getElementById('m4-ttotal').value) || 1;
+            const factor = parseFloat(document.getElementById('m4-factor').value) || 0;
+            const limite = parseFloat(document.getElementById('m5-limite').value) || 0;
+
+            // --- 1. PROCESAR CORRECCIÓN kTP ATMOSFÉRICA ---
+            const ktp = ((273.15 + T) / 293.15) * (101.3 / P);
+            document.getElementById('m2-f-sust').textContent = `kTP = ((273.15 + ${T}) / 293.15) × (101.3 / ${P})`;
+            document.getElementById('m2-f-res').textContent = `kTP = ${ktp.toFixed(3)}`;
+
+            // --- 2. PROCESAR TELEMETRÍA DE FONDO ---
+            const sigmaFondo = Math.sqrt(nFondo);
+            const incertFondo = nFondo > 0 ? (sigmaFondo / nFondo) * 100 : 0;
+            const tasaFondoCPM = nFondo / tFondo;
+
+            document.getElementById('m3-f-sigma').textContent = `± ${sigmaFondo.toFixed(1)} c`;
+            document.getElementById('m3-f-incert').textContent = `${incertFondo.toFixed(2)} %`;
+            document.getElementById('m3-f-tasa-res').textContent = `Tasa de Fondo = ${tasaFondoCPM.toFixed(2)} cpm`;
+            
+            const txtDictamenFondo = document.getElementById('m3-txt-dictamen-fondo');
+            if(tasaFondoCPM > 60) {
+                txtDictamenFondo.textContent = "CONTEO CON RUIDO ELEVADO";
+                txtDictamenFondo.style.color = "var(--rojo-radproct)";
+            } else {
+                txtDictamenFondo.textContent = "FONDO ESTABLE";
+                txtDictamenFondo.style.color = "var(--verde-validacion)";
+            }
+
+            // --- 3. PROCESAR TRANSMISIÓN OPERACIONAL Y COMBINATORIA POISSON ---
+            const senalNeta = nTotal - nFondo;
+            const sigmaMuestra = Math.sqrt(nTotal + nFondo);
+            const mdaCurrie = 4.65 * Math.sqrt(nFondo) + 2.71;
+            const incertMuestra = senalNeta > 0 ? (sigmaMuestra / senalNeta) * 100 : Infinity;
+            const snr = nFondo > 0 ? senalNeta / Math.sqrt(nFondo) : 0;
+
+            // Conversión formal de tasa discreta neta a dosis física integrada corregida
+            const cpsNeta = senalNeta > 0 ? senalNeta / (tTotal * 60) : 0;
+            const dosisFinalMuSvH = cpsNeta * factor * ktp;
+
+            document.getElementById('m4-f-neta').textContent = `${senalNeta.toLocaleString('es-ES')} c`;
+            document.getElementById('m4-f-sigma').textContent = `± ${sigmaMuestra.toFixed(1)} c`;
+            document.getElementById('m4-f-mda').textContent = `${mdaCurrie.toFixed(1)} c`;
+            document.getElementById('m4-f-incert').textContent = senalNeta > 0 ? `${incertMuestra.toFixed(2)} %` : "Indeterminado";
+            document.getElementById('m4-f-dosis-final').textContent = `${dosisFinalMuSvH.toFixed(4)} μSv/h`;
+
+            // RENDERIZADO DEL SEMÁFORO DE CALIDAD DE ROSETTA (SNR)
+            const uiSemaforo = document.getElementById('m4-visual-semaforo');
+            const lblSemTitulo = document.getElementById('m4-txt-semaforo-titulo');
+            const lblSemDesc = document.getElementById('m4-txt-semaforo-desc');
+
+            uiSemaforo.className = "bloque-semaforo-snr";
+
+            if(snr < 3) {
+                uiSemaforo.classList.add('snr-rojo');
+                lblSemTitulo.textContent = "Resultado estadísticamente dudoso";
+                lblSemDesc.textContent = `SNR: ${snr.toFixed(2)}. Las cuentas netas se confunden con el ruido estocástico de fondo.`;
+            } else if(snr >= 3 && snr <= 10) {
+                uiSemaforo.classList.add('snr-dorado');
+                lblSemTitulo.textContent = "Resultado marginal";
+                lblSemDesc.textContent = `SNR: ${snr.toFixed(2)}. Nivel de actividad detectable pero propenso a desviaciones elevadas.`;
+            } else {
+                uiSemaforo.classList.add('snr-verde');
+                lblSemTitulo.textContent = "Resultado estadísticamente confiable";
+                lblSemDesc.textContent = `SNR: ${snr.toFixed(2)}. Datos validados con alta repetibilidad estadística de Poisson.`;
+            }
+
+            // --- 4. MAPEO DINÁMICO DE CRITERIO REGULATORIO LEGAL ---
+            const uiEvalReg = document.getElementById('m5-visual-eval');
+            const txtReco = document.getElementById('m5-txt-recomendacion');
+
+            uiEvalReg.className = "bloque-eval-regulatoria";
+
+            if (dosisFinalMuSvH > limite) {
+                uiEvalReg.classList.add('excede');
+                uiEvalReg.textContent = "❌ Excede criterio regulatorio de la licencia";
+                txtReco.textContent = "ALERTA OPR: Suspender inmediatamente actividades en la zona caliente. Reforzar blindajes estructurales portátiles, aumentar la distancia al foco y restringir los tiempos de permanencia del personal ocupacionalmente expuesto.";
+            } else {
+                uiEvalReg.classList.add('cumple');
+                uiEvalReg.textContent = "✔ Cumple criterio regulatorio de zona segura";
+                txtReco.textContent = "CONFORME: Los niveles dosimétricos se encuentran optimizados bajo criterio ALARA. Autorizar la continuidad de los procesos clínicos o industriales planificados para el turno de trabajo.";
+            }
+
+            // --- 5. ANIMACIÓN DE WIDGETS CIENTÍFICOS ---
+            document.getElementById('w-fill-snr').style.width = `${Math.min(100, (snr / 15) * 100)}%`;
+            document.getElementById('w-fill-mda').style.width = `${Math.min(100, (senalNeta / mdaCurrie) * 50)}%`;
+            document.getElementById('w-fill-limite').style.width = `${Math.min(100, (dosisFinalMuSvH / (limite || 1)) * 100)}%`;
+        }
+
+        // ==========================================================================
+        // EMISOR Y COMPILADOR DOCUMENTAL DE TRAZABILIDAD REGULATORIA
+        // ==========================================================================
+        function procesarYCompilarInformeOPR() {
+            // Verificar bloqueo absoluto por trazabilidad rota (Calibración Vencida)
+            if (!calibracionFaseVigente) {
+                alert("OPERACIÓN BLOQUEADA: No se puede estructurar un informe oficial F-OPR-001 utilizando un detector con certificado de calibración vencido.");
+                return;
+            }
+
+            // Bloque de campos de validación obligatoria rigurosa
+            const camposRequeridosID = [
+                'm1-modelo', 'm1-serial', 'm1-operador', 'm1-fecha-cal', 
+                'm1-fecha-venc', 'm1-area', 'm3-tfondo', 'm4-ttotal'
+            ];
+            
+            let formularioCompleto = true;
+            let primerCampoFaltante = null;
+
+            camposRequeridosID.forEach(id => {
+                const elemento = document.getElementById(id);
+                elemento.classList.remove('input-error-obligatorio');
+
+                if (!elemento.value.trim() || parseFloat(elemento.value) <= 0) {
+                    formularioCompleto = false;
+                    elemento.classList.add('input-error-obligatorio');
+                    if (!primerCampoFaltante) primerCampoFaltante = elemento;
+                }
+            });
+
+            if (!formularioCompleto) {
+                alert("FALLO DE TRAZABILIDAD: Ingrese todos los campos mandatorios marcados en el panel para firmar el acta oficial.");
+                if (primerCampoFaltante) primerCampoFaltante.focus();
+                return;
+            }
+
+            // --- EXTRACCIÓN Y TRASLADO FORENSE DE DATOS AL REPORTE ---
+            document.getElementById('inf-txt-fecha').textContent = new Date().toLocaleString('es-ES');
+            document.getElementById('inf-det-modelo').textContent = document.getElementById('m1-modelo').value;
+            document.getElementById('inf-det-serial').textContent = document.getElementById('m1-serial').value;
+            document.getElementById('inf-det-tipo').textContent = document.getElementById('m1-tipo').value;
+            document.getElementById('inf-det-venc').textContent = document.getElementById('m1-fecha-venc').value;
+            document.getElementById('inf-det-operador').textContent = document.getElementById('m1-operador').value;
+            document.getElementById('inf-det-area').textContent = document.getElementById('m1-area').value;
+
+            // Datos físicos numéricos calculados
+            const nTotal = parseInt(document.getElementById('m4-ntotal').value);
+            const nFondo = parseInt(document.getElementById('m3-nfondo').value);
+            const limite = parseFloat(document.getElementById('m5-limite').value);
+            
+            const T = parseFloat(document.getElementById('m2-temp').value) || 0;
+            const P = parseFloat(document.getElementById('m2-presion').value) || 1;
+            const tTotal = parseFloat(document.getElementById('m4-ttotal').value) || 1;
+            const factor = parseFloat(document.getElementById('m4-factor').value) || 0;
+
+            const senalNeta = nTotal - nFondo;
+            const sigmaMuestra = Math.sqrt(nTotal + nFondo);
+            const mdaCurrie = 4.65 * Math.sqrt(nFondo) + 2.71;
+            const snr = nFondo > 0 ? senalNeta / Math.sqrt(nFondo) : 0;
+            const ktp = ((273.15 + T) / 293.15) * (101.3 / P);
+            const dosisFinalMuSvH = (senalNeta > 0 ? senalNeta / (tTotal * 60) : 0) * factor * ktp;
+
+            document.getElementById('inf-dat-brutas').textContent = `${nTotal.toLocaleString('es-ES')} cuentas`;
+            document.getElementById('inf-dat-fondo').textContent = `${nFondo.toLocaleString('es-ES')} cuentas`;
+            document.getElementById('inf-dat-neta').textContent = `${senalNeta.toLocaleString('es-ES')} cuentas netas`;
+            document.getElementById('inf-dat-mda').textContent = `${mdaCurrie.toFixed(1)} cuentas`;
+            document.getElementById('inf-dat-ktp').textContent = ktp.toFixed(3);
+            document.getElementById('inf-dat-sigma').textContent = `± ${sigmaMuestra.toFixed(1)} cuentas`;
+            document.getElementById('inf-dat-incert').textContent = senalNeta > 0 ? `${((sigmaMuestra / senalNeta) * 100).toFixed(2)} %` : "0.00 %";
+            document.getElementById('inf-dat-snr').textContent = snr.toFixed(2);
+            document.getElementById('inf-dat-dosis').textContent = `${dosisFinalMuSvH.toFixed(4)} μSv/h`;
+            document.getElementById('inf-dat-limite').textContent = `${limite.toFixed(2)} μSv/h`;
+
+            // COMPILACIÓN AUTOMÁTICA DEL DICTAMEN DE PROTECCIÓN RADIOLÓGICA
+            const txtConclusion = document.getElementById('inf-dat-conclusion');
+            if (snr < 3) {
+                txtConclusion.innerHTML = "<strong>MEDICIÓN ESTADÍSTICAMENTE NO CONCLUYENTE:</strong> El recuento neto no supera los umbrales estocásticos mínimos de discriminación fotoeléctrica. Los datos arrastran una incertidumbre inaceptable y no pueden ser vinculados como dosis formal. Se requiere repetir el protocolo aumentando la base temporal de adquisición.";
+            } else if (dosisFinalMuSvH > limite) {
+                txtConclusion.innerHTML = "<strong>INSPECCIÓN EN ESTADO DE INCUMPLIMIENTO (NO CONFORME):</strong> La tasa equivalente de dosis calculada supera las restricciones operacionales estipuladas en la licencia legal de la instalación radiológica. Se ordena la intervención inmediata del área, la evacuación preventiva del personal no clasificado y el despliegue de blindajes complementarios.";
+            } else {
+                txtConclusion.innerHTML = "<strong>RESULTADO OPERACIONAL VÁLIDO (CONFORME):</strong> La tasa de dosis se encuentra dentro de los márgenes de seguridad autorizados por el organismo regulador. El instrumento preserva una respuesta lineal conforme a la física de detección y los datos quedan registrados de forma fidedigna para fines de historial institucional.";
+            }
+
+            // Exponer panel del reporte e inducir scroll suave hacia el documento
+            const seccionInforme = document.getElementById('modulo-informe-seccion');
+            seccionInforme.style.display = "flex";
+            window.scrollTo({ top: seccionInforme.offsetTop - 20, behavior: 'smooth' });
+        }
+
+        // ==========================================================================
+        // INICIALIZACIÓN ASÍNCRONA DE FECHAS COMPATIBLES Y LISTENERS
+        // ==========================================================================
+        function bootstrapInicializacionSimulador() {
+            // Asignar fechas por defecto coherentes basadas en el año en curso
+            const añoActual = new Date().getFullYear();
+            document.getElementById('m1-fecha-cal').value = `${añoActual}-01-15`;
+            document.getElementById('m1-fecha-venc').value = `${añoActual + 1}-01-15`;
+
+            // Adjuntar listeners de escucha reactiva a la matriz de inputs
+            inputsMonitoreo.forEach(campo => {
+                campo.addEventListener('input', ejecutarCicloComputoFisico);
+            });
+
+            // Disparar ciclo inicial automático de carga
+            ejecutarCicloComputoFisico();
+        }
+
+        document.addEventListener('DOMContentLoaded', bootstrapInicializacionSimulador);
+    </script>
+</body>
+</html>

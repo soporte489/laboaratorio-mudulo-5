@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratorio Interactivo — Curva Característica del Detector Gaseoso</title>
+    <style>
+        /* ==========================================================================
+           1. VARIABLES, IDENTIDAD VISUAL RADPROCT Y CONFIGURACIÓN GENERAL
+           ========================================================================== */
+        :root {
+            --bg-principal: #F6F4F1;
+            --rojo-radproct: #E63821;
+            --dorado: #E9BD2B;
+            --negro-tecnico: #292B2D;
+            --gris-recombinacion: #B0B5BC;
+            --blanco: #FFFFFF;
+            --sombra-suave: rgba(41, 43, 45, 0.08);
+            --sombra-intensa: rgba(230, 56, 33, 0.3);
+            --transicion: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Calibri', 'Segoe UI', sans-serif;
+            background-color: var(--bg-principal);
+            color: var(--negro-tecnico);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+            overflow-x: hidden;
+        }
+
+        /* Contenedor principal responsive */
+        .wrapper {
+            max-width: 1600px;
+            width: 100%;
+            margin: 0 auto;
+            display: grid;
+            grid-template-rows: auto 1fr;
+            gap: 20px;
+        }
+
+        /* ==========================================================================
+           2. PANEL SUPERIOR (HEADER)
+           ========================================================================== */
+        header {
+            background: var(--blanco);
+            border-radius: 12px;
+            padding: 20px 30px;
+            box-shadow: 0 4px 20px var(--sombra-suave);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 6px solid var(--rojo-radproct);
+            transition: var(--transicion);
+        }
+
+        .header-titulos h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--negro-tecnico);
+            margin-bottom: 4px;
+        }
+
+        .header-titulos p {
+            font-size: 1rem;
+            color: #6A6E74;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: bold;
+        }
+
+        .indicador-region {
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 1.1rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            transition: var(--transicion);
+            border: 1px solid rgba(0,0,0,0.05);
+        }
+
+        /* ==========================================================================
+           3. DISPOSICIÓN DEL CONTENIDO DE LA INTERFAZ
+           ========================================================================== */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 450px;
+            gap: 20px;
+        }
+
+        .columna-izquierda {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .panel {
+            background: var(--blanco);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 20px var(--sombra-suave);
+            position: relative;
+        }
+
+        /* ==========================================================================
+           4. PANEL CENTRAL — GRÁFICA INTERACTIVA SVG
+           ========================================================================== */
+        .grafica-container {
+            position: relative;
+            width: 100%;
+            background: var(--blanco);
+        }
+
+        svg.grafica-detector {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        /* Estilos de las regiones en la gráfica */
+        .region-bg {
+            transition: opacity 0.3s ease;
+            opacity: 0.12;
+        }
+        .region-bg.activa {
+            opacity: 0.28;
+        }
+
+        .eje-linea {
+            stroke: var(--negro-tecnico);
+            stroke-width: 2px;
+        }
+
+        .grid-linea {
+            stroke: #EAEAEA;
+            stroke-width: 1px;
+            stroke-dasharray: 4,4;
+        }
+
+        .texto-eje {
+            font-size: 12px;
+            fill: var(--negro-tecnico);
+            font-weight: bold;
+        }
+
+        .texto-region-label {
+            font-size: 11px;
+            fill: var(--negro-tecnico);
+            font-weight: bold;
+            opacity: 0.7;
+        }
+
+        /* Curvas */
+        .curva-alfa {
+            fill: none;
+            stroke: var(--rojo-radproct);
+            stroke-width: 3.5px;
+            stroke-linecap: round;
+        }
+
+        .curva-beta {
+            fill: none;
+            stroke: var(--negro-tecnico);
+            stroke-width: 3.5px;
+            stroke-linecap: round;
+        }
+
+        /* Puntos Interactivos */
+        .punto-interactivo {
+            fill: var(--rojo-radproct);
+            stroke: var(--blanco);
+            stroke-width: 2.5px;
+            transition: transform 0.05s linear;
+        }
+
+        .punto-glow {
+            fill: var(--rojo-radproct);
+            opacity: 0.4;
+            animation: pulseGlow 1.5s infinite ease-in-out;
+        }
+
+        @keyframes pulseGlow {
+            0% { r: 6px; opacity: 0.6; }
+            50% { r: 16px; opacity: 0.2; }
+            100% { r: 6px; opacity: 0.6; }
+        }
+
+        /* Tooltip dinámico sobre SVG */
+        .tooltip-svg {
+            position: absolute;
+            background: var(--negro-tecnico);
+            color: var(--blanco);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            pointer-events: none;
+            display: none;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            z-index: 10;
+            line-height: 1.4;
+            border-left: 3px solid var(--dorado);
+        }
+
+        /* ==========================================================================
+           5. PANEL DE CONTROL (SLIDER E INDICADORES)
+           ========================================================================== */
+        .control-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .control-header h3 {
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .voltaje-digital {
+            font-family: monospace;
+            background: var(--negro-tecnico);
+            color: var(--dorado);
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 1.4rem;
+            font-weight: bold;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);
+        }
+
+        .slider-wrapper {
+            position: relative;
+            margin: 30px 0 15px 0;
+        }
+
+        input[type=range].slider-voltaje {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+
+        input[type=range].slider-voltaje:focus {
+            outline: none;
+        }
+
+        /* Barra del slider */
+        input[type=range].slider-voltaje::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 12px;
+            cursor: pointer;
+            background: #E4E1DC;
+            border-radius: 6px;
+            border: 1px solid #D2CFC9;
+        }
+
+        /* Botón del slider (Thumb) */
+        input[type=range].slider-voltaje::-webkit-slider-thumb {
+            height: 28px;
+            width: 28px;
+            border-radius: 50%;
+            background: var(--rojo-radproct);
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -9px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            transition: transform 0.1s;
+            border: 2px solid var(--blanco);
+        }
+
+        input[type=range].slider-voltaje::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        /* Ticks y marcas del slider */
+        .slider-ticks {
+            display: flex;
+            justify-content: space-between;
+            padding: 0 5px;
+            margin-top: 8px;
+        }
+
+        .tick {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 11px;
+            color: #7A7E85;
+            font-weight: bold;
+        }
+
+        .tick::before {
+            content: '';
+            width: 2px;
+            height: 6px;
+            background: #B5B2AC;
+            margin-bottom: 4px;
+        }
+
+        /* Matriz de Parámetros de Instrumentación */
+        .telemetria-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .telemetria-card {
+            background: var(--bg-principal);
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #E4E1DC;
+        }
+
+        .telemetria-label {
+            font-size: 11px;
+            color: #7A7E85;
+            text-transform: uppercase;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .telemetria-valor {
+            font-size: 0.95rem;
+            font-weight: bold;
+            color: var(--negro-tecnico);
+        }
+
+        /* ==========================================================================
+           6. LABORATORIO DE EVENTOS FISICOS (CÁMARA DE IONIZACIÓN DE ÁNODO-CÁTODO)
+           ========================================================================== */
+        .lab-eventos-container {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            height: 100%;
+        }
+
+        .btn-simular {
+            background: var(--rojo-radproct);
+            color: var(--blanco);
+            border: none;
+            padding: 14px;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(230, 56, 33, 0.2);
+            transition: var(--transicion);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-simular:hover {
+            background: #C72F1A;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(230, 56, 33, 0.3);
+        }
+
+        .btn-simular:disabled {
+            background: #C4C1BC;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        /* Cámara Física de simulación microscópica */
+        .camara-fisica {
+            width: 100%;
+            height: 200px;
+            background: #1E1F21;
+            border-radius: 8px;
+            position: relative;
+            overflow: hidden;
+            border: 2px solid var(--negro-tecnico);
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+        }
+
+        /* Componentes de la cámara gaseosa */
+        .catodo-pared {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 12px;
+            background: linear-gradient(90deg, #5A5D64, #3A3C40);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            align-items: center;
+            color: #7A808A;
+            font-size: 9px;
+            font-weight: bold;
+        }
+        .anodo-central {
+            position: absolute;
+            right: 40px;
+            top: 15px;
+            bottom: 15px;
+            width: 6px;
+            background: linear-gradient(90deg, var(--dorado), #B08D16);
+            border-radius: 3px;
+            box-shadow: 0 0 8px rgba(233, 189, 43, 0.5);
+        }
+        .anodo-label {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--dorado);
+            font-size: 10px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            writing-mode: vertical-rl;
+        }
+
+        /* Pantalla de salida de texto del osciloscopio / evento */
+        .display-resultado {
+            background: #232528;
+            border-left: 4px solid var(--gris-recombinacion);
+            padding: 12px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 0.9rem;
+            color: #A9B2C0;
+            min-height: 64px;
+            display: flex;
+            align-items: center;
+            transition: var(--transicion);
+        }
+
+        /* Elementos móviles animados dentro de la cámara */
+        .particula-incidente {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #00EAFF;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #00EAFF;
+            z-index: 5;
+        }
+
+        .traza-ionizacion {
+            position: absolute;
+            height: 2px;
+            background: rgba(0, 234, 255, 0.3);
+            transform-origin: left center;
+            z-index: 4;
+        }
+
+        .ion-positivo {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: var(--rojo-radproct);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 8px;
+            font-weight: bold;
+            box-shadow: 0 0 6px var(--rojo-radproct);
+            z-index: 6;
+        }
+
+        .electron {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background: var(--dorado);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 6px var(--dorado);
+            z-index: 6;
+        }
+
+        /* ==========================================================================
+           7. PANEL PEDAGÓGICO AVANZADO
+           ========================================================================== */
+        .panel-pedagogico h3 {
+            font-size: 1.2rem;
+            text-transform: uppercase;
+            border-bottom: 2px solid var(--bg-principal);
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .pedagogico-contenido h4 {
+            color: var(--rojo-radproct);
+            font-size: 1.05rem;
+            margin-bottom: 8px;
+            transition: var(--transicion);
+        }
+
+        .pedagogico-contenido p {
+            font-size: 0.95rem;
+            line-height: 1.5;
+            color: #4A4D52;
+            margin-bottom: 12px;
+        }
+
+        .física-box {
+            background: var(--bg-principal);
+            padding: 12px;
+            border-radius: 6px;
+            border-left: 3px solid var(--negro-tecnico);
+            font-size: 0.9rem;
+        }
+
+        .física-box strong {
+            display: block;
+            margin-bottom: 4px;
+            color: var(--negro-tecnico);
+        }
+
+        /* ==========================================================================
+           8. ESTADOS CRÍTICOS (REGIÓN V — DESCARGA CONTINUA)
+           ========================================================================== */
+        .modo-peligro-interfaz {
+            animation: bordeParpadeo 0.8s infinite alternate ease-in-out;
+            border-color: var(--rojo-radproct) !important;
+        }
+
+        .vibracion-critica {
+            animation: vibrar 0.15s infinite linear;
+        }
+
+        @keyframes bordeParpadeo {
+            0% { box-shadow: 0 4px 20px var(--sombra-suave); }
+            100% { box-shadow: 0 0 25px rgba(230, 56, 33, 0.6); }
+        }
+
+        @keyframes vibrar {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -1px) rotate(-0.5deg); }
+            20% { transform: translate(-2px, 0px) rotate(0.5deg); }
+            30% { transform: translate(1px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(0.5deg); }
+            50% { transform: translate(-1px, 1px) rotate(-0.5deg); }
+            60% { transform: translate(-2px, 1px) rotate(0deg); }
+            70% { transform: translate(2px, 1px) rotate(-0.5deg); }
+            80% { transform: translate(-1px, -1px) rotate(0.5deg); }
+            90% { transform: translate(1px, 1px) rotate(0deg); }
+            100% { transform: translate(1px, -1px) rotate(0deg); }
+        }
+
+        /* Adaptabilidad en pantallas más pequeñas */
+        @media (max-width: 1200px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="wrapper">
+        <header id="main-header">
+            <div class="header-titulos">
+                <h1 id="app-title">Curva Característica del Detector Gaseoso</h1>
+                <p>Laboratorio interactivo de instrumentación radiológica</p>
+            </div>
+            <div class="indicador-region" id="txt-indicador-region">
+                REGIÓN ACTIVA: RECOMBINACIÓN
+            </div>
+        </header>
+
+        <div class="dashboard-grid">
+            
+            <div class="columna-izquierda">
+                
+                <div class="panel" id="panel-grafica">
+                    <div class="grafica-container">
+                        <div class="tooltip-svg" id="tooltip-grafica"></div>
+                        
+                        <svg viewBox="0 0 900 450" class="grafica-detector" id="svg-detector">
+                            <defs>
+                                <linearGradient id="grad-danger" x1="0%" y1="0%" x2="0%" y2="100%">
+                                    <stop offset="0%" stop-color="#E63821" stop-opacity="0.6"/>
+                                    <stop offset="100%" stop-color="#E63821" stop-opacity="0.1"/>
+                                </linearGradient>
+                            </defs>
+
+                            <line x1="80" y1="50" x2="850" y2="50" class="grid-linea" />
+                            <line x1="80" y1="137" x2="850" y2="137" class="grid-linea" />
+                            <line x1="80" y1="225" x2="850" y2="225" class="grid-linea" />
+                            <line x1="80" y1="312" x2="850" y2="312" class="grid-linea" />
+
+                            <rect x="80" y="40" width="115.5" height="360" fill="#B0B5BC" class="region-bg" id="svg-reg-0"></rect>
+                            <rect x="195.5" y="40" width="154" height="360" fill="#E63821" class="region-bg" id="svg-reg-1"></rect>
+                            <rect x="349.5" y="40" width="231" height="360" fill="#E9BD2B" class="region-bg" id="svg-reg-2"></rect>
+                            <rect x="580.5" y="40" width="154" height="360" fill="#C72F1A" class="region-bg" id="svg-reg-3"></rect>
+                            <rect x="734.5" y="40" width="115.5" height="360" fill="url(#grad-danger)" class="region-bg" id="svg-reg-4"></rect>
+
+                            <line x1="195.5" y1="40" x2="195.5" y2="400" stroke="#CDCDCD" stroke-width="1" stroke-dasharray="2,2"/>
+                            <line x1="349.5" y1="40" x2="349.5" y2="400" stroke="#CDCDCD" stroke-width="1" stroke-dasharray="2,2"/>
+                            <line x1="580.5" y1="40" x2="580.5" y2="400" stroke="#CDCDCD" stroke-width="1" stroke-dasharray="2,2"/>
+                            <line x1="734.5" y1="40" x2="734.5" y2="400" stroke="#CDCDCD" stroke-width="1" stroke-dasharray="2,2"/>
+
+                            <text x="137" y="30" text-anchor="middle" class="texto-region-label">I</text>
+                            <text x="272" y="30" text-anchor="middle" class="texto-region-label">II</text>
+                            <text x="465" y="30" text-anchor="middle" class="texto-region-label">III</text>
+                            <text x="657" y="30" text-anchor="middle" class="texto-region-label">IV</text>
+                            <text x="792" y="30" text-anchor="middle" class="texto-region-label">V</text>
+
+                            <line x1="80" y1="400" x2="850" y2="400" class="eje-linea" /> <line x1="80" y1="40" x2="80" y2="400" class="eje-linea" />  <text x="465" y="440" text-anchor="middle" class="texto-eje">VOLTAJE APLICADO (V)</text>
+                            <text x="30" y="220" text-anchor="middle" class="texto-eje" transform="rotate(-90 30 220)">CARGA COLECTADA RELATIVA (Log)</text>
+
+                            <text x="80" y="418" text-anchor="middle" font-size="10">0</text>
+                            <text x="195.5" y="418" text-anchor="middle" font-size="10">150</text>
+                            <text x="349.5" y="418" text-anchor="middle" font-size="10">350</text>
+                            <text x="580.5" y="418" text-anchor="middle" font-size="10">650</text>
+                            <text x="734.5" y="418" text-anchor="middle" font-size="10">850</text>
+                            <text x="850" y="418" text-anchor="middle" font-size="10">1000</text>
+
+                            <text x="70" y="403" text-anchor="end" font-size="10">1</text>
+                            <text x="70" y="315" text-anchor="end" font-size="10">10³</text>
+                            <text x="70" y="228" text-anchor="end" font-size="10">10⁶</text>
+                            <text x="70" y="140" text-anchor="end" font-size="10">10⁹</text>
+                            <text x="70" y="53" text-anchor="end" font-size="10">10¹²</text>
+
+                            <path d="" id="path-alfa" class="curva-alfa" />
+                            <path d="" id="path-beta" class="curva-beta" />
+
+                            <circle cx="0" cy="0" r="10" id="glow-alfa" class="punto-glow" />
+                            <circle cx="0" cy="0" r="5" id="dot-alfa" class="punto-interactivo" />
+
+                            <circle cx="0" cy="0" r="10" id="glow-beta" class="punto-glow" />
+                            <circle cx="0" cy="0" r="5" id="dot-beta" class="punto-interactivo" />
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="panel" id="panel-controles">
+                    <div class="control-header">
+                        <h3>Ajuste de Potencial de Polarización</h3>
+                        <div class="voltaje-digital"><span id="lbl-voltaje">0</span> V</div>
+                    </div>
+
+                    <div class="slider-wrapper">
+                        <input type="range" min="0" max="1000" value="40" class="slider-voltaje" id="range-voltaje">
+                        <div class="slider-ticks">
+                            <div class="tick"><span>0V</span></div>
+                            <div class="tick"><span>Reg. I</span></div>
+                            <div class="tick"><span>350V</span></div>
+                            <div class="tick"><span>Reg. III</span></div>
+                            <div class="tick"><span>850V</span></div>
+                            <div class="tick"><span>Peligro</span></div>
+                        </div>
+                    </div>
+
+                    <div class="telemetria-grid">
+                        <div class="telemetria-card">
+                            <div class="telemetria-label">Tipo de Detector</div>
+                            <div class="telemetria-valor" id="val-detector">-</div>
+                        </div>
+                        <div class="telemetria-card">
+                            <div class="telemetria-label">Estado Físico</div>
+                            <div class="telemetria-valor" id="val-estado">-</div>
+                        </div>
+                        <div class="telemetria-card">
+                            <div class="telemetria-label">Factor Amplificación</div>
+                            <div class="telemetria-valor" id="val-amplificacion">-</div>
+                        </div>
+                        <div class="telemetria-card">
+                            <div class="telemetria-label">Riesgo Operacional</div>
+                            <div class="telemetria-valor" id="val-riesgo">-</div>
+                        </div>
+                        <div class="telemetria-card">
+                            <div class="telemetria-label">Eficiencia Colecta Relativa</div>
+                            <div class="telemetria-valor" id="val-carga">-</div>
+                        </div>
+                        <div class="telemetria-card">
+                            <div class="telemetria-label">Mecanismo Quench</div>
+                            <div class="telemetria-valor" id="val-quench">-</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="columna-izquierda">
+                
+                <div class="panel" id="panel-laboratorio">
+                    <div class="lab-eventos-container">
+                        <button class="btn-simular" id="btn-trigger-evento">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                            Simular Evento de Ionización
+                        </button>
+                        
+                        <div class="camara-fisica" id="visualizador-camara">
+                            <div class="catodo-pared">
+                                <span>-</span><span>-</span><span>-</span><span>-</span><span>-</span>
+                            </div>
+                            <div class="anodo-central"></div>
+                            <div class="anodo-label">ÁNODO (+)</div>
+                        </div>
+
+                        <div class="display-resultado" id="txt-display-resultado">
+                            Sistema listo. Ajuste el voltaje del sensor y presione "Simular Evento" para visualizar la dinámica de descarga.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-pedagogico">
+                        <h3>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+                            Fundamentos Académicos
+                        </h3>
+                        <div class="pedagogico-contenido">
+                            <h4 id="ped-titulo">Cargando información...</h4>
+                            <p id="ped-descripcion">Seleccione una región del espectro gaseoso moviendo el regulador de voltaje.</p>
+                            <div class="física-box">
+                                <strong id="ped-instrumento-titulo">Instrumentación Aplicada:</strong>
+                                <span id="ped-instrumento-desc">-</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // CONFIGURACIÓN DE LOS DATOS CIENTÍFICOS DE LAS 5 REGIONES
+        const REGIONES = [
+            {
+                id: 0,
+                nombre: "Recombinación",
+                voltajeMin: 0,
+                voltajeMax: 150,
+                color: "#B0B5BC",
+                textoColor: "#292B2D",
+                detector: "Ninguno (Inoperable)",
+                estado: "Señal perdida",
+                amplificacion: "1 (Ninguna)",
+                riesgo: "Ninguno",
+                carga: "Variable (< 100%)",
+                quench: "No requiere",
+                pedTitulo: "Región I — Dinámica de Recombinación",
+                pedDesc: "El campo eléctrico es extremadamente débil. Los electrones y los iones positivos producidos por la partícula incidente no adquieren la velocidad suficiente y se recombinan entre sí para volver a formar átomos neutros antes de alcanzar los electrodos colectores.",
+                pedInst: "No se fabrican instrumentos comerciales para esta zona debido a que la pérdida masiva de portadores de carga impide lecturas estables ni reproducibles."
+            },
+            {
+                id: 1,
+                nombre: "Cámara de Ionización",
+                voltajeMin: 150,
+                voltajeMax: 350,
+                color: "#E63821",
+                textoColor: "#FFFFFF",
+                detector: "Cámara de Ionización",
+                estado: "Recolección estable",
+                amplificacion: "1 (Unitaria)",
+                riesgo: "Mínimo",
+                carga: "100% Constante",
+                quench: "No requiere",
+                pedTitulo: "Región II — Meseta de Ionización Primaria",
+                pedDesc: "El campo eléctrico es lo suficientemente fuerte para evitar la recombinación. Todos los electrones primarios llegan al ánodo. Se alcanza una 'meseta' de corriente donde un aumento del voltaje no altera la carga colectada. La corriente medida es directamente proporcional a la tasa de dosis absorbida.",
+                pedInst: "Cámaras de ionización portátiles, detectores de área y activímetros de medicina nuclear. Excelentes para medir tasas de dosis altas sin saturación."
+            },
+            {
+                id: 2,
+                nombre: "Proporcional",
+                voltajeMin: 350,
+                voltajeMax: 650,
+                color: "#E9BD2B",
+                textoColor: "#292B2D",
+                detector: "Detector Proporcional",
+                estado: "Amplificación proporcional",
+                amplificacion: "10³ a 10⁶ (Multiplicación)",
+                riesgo: "Bajo",
+                carga: "Proporcional a la E original",
+                quench: "Gas de frenado",
+                pedTitulo: "Región III — Amplificación por Ionización Secundaria",
+                pedDesc: "Los electrones primarios ganan tanta energía cinética que ionizan otros átomos del gas por impacto neutro, generando 'Avalanchas de Townsend'. La carga total colectada se multiplica por un factor de escala constante, manteniendo estricta proporcionalidad con la energía depositada originalmente.",
+                pedInst: "Monitores de contaminación superficial alfa/beta y espectrómetros de rayos X de baja energía. Permite discriminar tipos de radiación según la amplitud del pulso."
+            },
+            {
+                id: 3,
+                nombre: "Geiger-Mueller",
+                voltajeMin: 650,
+                voltajeMax: 850,
+                color: "#C72F1A",
+                textoColor: "#FFFFFF",
+                detector: "Geiger-Mueller",
+                estado: "Avalancha total",
+                amplificacion: "10⁹+ (Saturación de carga)",
+                riesgo: "Moderado",
+                carga: "Máxima (Pulso idéntico)",
+                quench: "Halógenos / Orgánicos",
+                pedTitulo: "Región IV — Avalancha Generalizada",
+                pedDesc: "El campo eléctrico es masivo cerca del filamento del ánodo. La avalancha de electrones se propaga a lo largo de todo el cable mediante la emisión de fotones UV del gas excitado. Todo evento de ionización produce una descarga masiva idéntica, perdiendo la información de la energía original.",
+                pedInst: "Contadores Geiger de inspección rápida. Son extremadamente sensibles (detectan una sola partícula), pero sufren de un tiempo muerto elevado."
+            },
+            {
+                id: 4,
+                nombre: "Descarga Continua",
+                voltajeMin: 850,
+                voltajeMax: 1000,
+                color: "#721c24",
+                textoColor: "#FFFFFF",
+                detector: "Ninguno (Arco Eléctrico)",
+                estado: "Riesgo de destrucción",
+                amplificacion: "Infinita (Incontrolable)",
+                riesgo: "CRÍTICO — Destrucción",
+                carga: "Saturación Eléctrica",
+                quench: "Inútil",
+                pedTitulo: "Región V — Ruptura Dieléctrica del Gas",
+                pedDesc: "El potencial supera la rigidez dieléctrica del medio gaseoso. Una vez iniciada una descarga por una radiación, el gas se mantiene ionizado permanentemente mediante arcos continuos autogestionados, sin necesidad de un evento ionizante externo secundario.",
+                pedInst: "Ninguno. Operar un equipo en esta región destruye de inmediato los delicados filamentos del ánodo debido al calentamiento por arco voltaico térmico."
+            }
+        ];
+
+        // ELEMENTOS DOM
+        const uiRange = document.getElementById('range-voltaje');
+        const uiVoltajeDigital = document.getElementById('lbl-voltaje');
+        const uiIndicadorRegion = document.getElementById('txt-indicador-region');
+        const uiMainHeader = document.getElementById('main-header');
+        
+        // Celdas de telemetría
+        const uiDet = document.getElementById('val-detector');
+        const uiEst = document.getElementById('val-estado');
+        const uiAmp = document.getElementById('val-amplificacion');
+        const uiRie = document.getElementById('val-riesgo');
+        const uiCar = document.getElementById('val-carga');
+        const uiQue = document.getElementById('val-quench');
+
+        // Textos pedagógicos
+        const uiPedTitulo = document.getElementById('ped-titulo');
+        const uiPedDesc = document.getElementById('ped-descripcion');
+        const uiPedInst = document.getElementById('ped-instrumento-desc');
+
+        // Interactividad Gráfica SVG
+        const svgAlfa = document.getElementById('dot-alfa');
+        const glowAlfa = document.getElementById('glow-alfa');
+        const svgBeta = document.getElementById('dot-beta');
+        const glowBeta = document.getElementById('glow-beta');
+        const tooltip = document.getElementById('tooltip-grafica');
+        const panelGrafica = document.getElementById('panel-grafica');
+
+        // Simulación física
+        const btnSimular = document.getElementById('btn-trigger-evento');
+        const visualizadorCamara = document.getElementById('visualizador-camara');
+        const displayResultado = document.getElementById('txt-display-resultado');
+
+        // MAPEO MATEMÁTICO DE CURVAS (Coordenadas SVG reales: Ancho=900, Alto=450)
+        // Eje X operativo: de x=80 (0V) a x=850 (1000V)
+        // Eje Y operativo: de y=400 (Base) a y=50 (Pico Logarítmico)
+        function calcularCoordenadasCurva(v, tipo) {
+            const xMin = 80;
+            const xMax = 850;
+            // Regresión lineal para mapear voltios a pixeles del SVG
+            const x = xMin + (v / 1000) * (xMax - xMin);
+            let y = 400;
+
+            if (tipo === 'alfa') {
+                // Curva ALFA (Mayor ionización específica inicial, se separa en la Región III)
+                if (v <= 150) {
+                    // Región 1: Recombinación curva ascendente rápida desde y=400 a y=320
+                    y = 400 - (v / 150) * 80;
+                } else if (v <= 350) {
+                    // Región 2: Meseta de cámara de ionización constante a y=320
+                    y = 320;
+                } else if (v <= 650) {
+                    // Región 3: Región proporcional (Crecimiento exponencial) de y=320 a y=160
+                    let pct = (v - 350) / 300;
+                    y = 320 - (pct * 160);
+                } else if (v <= 850) {
+                    // Región 4: Geiger-Mueller (Ambas curvas convergen a y=70 en máxima saturación)
+                    let pct = (v - 650) / 200;
+                    y = 160 - (pct * 90);
+                } else {
+                    // Región 5: Descarga continua (Disparo vertical peligroso)
+                    let pct = (v - 850) / 150;
+                    y = 70 - (pct * 25);
+                }
+            } else {
+                // Curva BETA/GAMMA (Menor ionización específica inicial)
+                if (v <= 150) {
+                    y = 400 - (v / 150) * 45;
+                } else if (v <= 350) {
+                    y = 355; // Meseta más baja
+                } else if (v <= 650) {
+                    // Sube exponencialmente cruzando fuerte para unirse a la Alfa en GM
+                    let pct = (v - 350) / 300;
+                    y = 355 - (pct * 195);
+                } else if (v <= 850) {
+                    let pct = (v - 650) / 200;
+                    y = 160 - (pct * 90);
+                } else {
+                    let pct = (v - 850) / 150;
+                    y = 70 - (pct * 25);
+                }
+            }
+            return { x, y };
+        }
+
+        // GENERAR LOS TRAZADOS ESTÁTICOS DE LAS DOS CURVAS
+        function dibujarCaminosCurvas() {
+            let dAlfa = "";
+            let dBeta = "";
+            for (let v = 0; v <= 1000; v += 5) {
+                let pA = calcularCoordenadasCurva(v, 'alfa');
+                let pB = calcularCoordenadasCurva(v, 'beta');
+                if (v === 0) {
+                    dAlfa += `M ${pA.x} ${pA.y}`;
+                    dBeta += `M ${pB.x} ${pB.y}`;
+                } else {
+                    dAlfa += ` L ${pA.x} ${pA.y}`;
+                    dBeta += ` L ${pB.x} ${pB.y}`;
+                }
+            }
+            document.getElementById('path-alfa').setAttribute('d', dAlfa);
+            document.getElementById('path-beta').setAttribute('d', dBeta);
+        }
+
+        // DETERMINAR LA REGION ACTUAL SEGÚN VOLTAJE
+        function obtenerRegionActual(v) {
+            return REGIONES.find(r => v >= r.voltajeMin && v <= r.voltajeMax) || REGIONES[0];
+        }
+
+        // ACTUALIZACIÓN GENERAL DE LA INTERFAZ (Rendimiento optimizado)
+        function actualizarSimulador() {
+            const v = parseInt(uiRange.value);
+            const reg = obtenerRegionActual(v);
+
+            // 1. Panel de control digital
+            uiVoltajeDigital.textContent = v;
+
+            // 2. Indicador dinámico de región activa y estilo superior
+            uiIndicadorRegion.textContent = `REGIÓN ACTIVA: ${reg.nombre}`;
+            uiIndicadorRegion.style.backgroundColor = reg.color;
+            uiIndicadorRegion.style.color = reg.textoColor;
+
+            // 3. Resaltado visual en el SVG
+            REGIONES.forEach(r => {
+                const rect = document.getElementById(`svg-reg-${r.id}`);
+                if (r.id === reg.id) {
+                    rect.classList.add('activa');
+                } else {
+                    rect.classList.remove('activa');
+                }
+            });
+
+            // 4. Mover marcadores interactivos en la gráfica
+            const posAlfa = calcularCoordenadasCurva(v, 'alfa');
+            const posBeta = calcularCoordenadasCurva(v, 'beta');
+
+            svgAlfa.setAttribute('cx', posAlfa.x);
+            svgAlfa.setAttribute('cy', posAlfa.y);
+            glowAlfa.setAttribute('cx', posAlfa.x);
+            glowAlfa.setAttribute('cy', posAlfa.y);
+
+            svgBeta.setAttribute('cx', posBeta.x);
+            svgBeta.setAttribute('cy', posBeta.y);
+            glowBeta.setAttribute('cx', posBeta.x);
+            glowBeta.setAttribute('cy', posBeta.y);
+
+            // 5. Rellenar Matriz de Telemetría
+            uiDet.textContent = reg.detector;
+            uiEst.textContent = reg.estado;
+            uiAmp.textContent = reg.amplificacion;
+            uiRie.textContent = reg.riesgo;
+            uiCar.textContent = reg.carga;
+            uiQue.textContent = reg.quench;
+
+            // Estilo crítico condicional para el peligro
+            if(reg.id === 3) {
+                uiRie.style.color = "#D48D00"; // Advertencia Geiger
+            } else if (reg.id === 4) {
+                uiRie.style.color = varToHex('--rojo-radproct');
+            } else {
+                uiRie.style.color = 'inherit';
+            }
+
+            // 6. Actualizar panel pedagógico interactivo
+            uiPedTitulo.textContent = reg.pedTitulo;
+            uiPedDesc.textContent = reg.pedDesc;
+            uiPedInst.textContent = reg.pedInst;
+            uiPedTitulo.style.color = reg.id === 4 ? 'var(--rojo-radproct)' : 'var(--negro-tecnico)';
+
+            // 7. GESTIÓN DEL MODO CRÍTICO (REGIÓN V)
+            const panelesAfectados = [uiMainHeader, document.getElementById('panel-grafica'), document.getElementById('panel-controles'), document.getElementById('panel-laboratorio')];
+            if (reg.id === 4) {
+                panelesAfectados.forEach(p => {
+                    p.classList.add('modo-peligro-interfaz');
+                    p.classList.add('vibracion-critica');
+                });
+                uiIndicadorRegion.textContent = "⚠️ PELIGRO — DESCARGA CONTINUA";
+            } else {
+                panelesAfectados.forEach(p => {
+                    p.classList.remove('modo-peligro-interfaz');
+                    p.classList.remove('vibracion-critica');
+                });
+            }
+
+            // Actualizar Tooltip Flotante
+            actualizarTooltip(v, reg, posAlfa);
+        }
+
+        // CONTROLADOR DEL TOOLTIP INCRUSTADO
+        function actualizarTooltip(voltaje, region, pos) {
+            // Ubicación del SVG relativa a la pantalla interna
+            const svgEl = document.getElementById('svg-detector');
+            const rectSvg = svgEl.getBoundingClientRect();
+            
+            // Factor de conversión de coordenadas SVG a píxeles de pantalla reales
+            const escalaX = rectSvg.width / 900;
+            const escalaY = rectSvg.height / 450;
+
+            tooltip.style.display = "block";
+            tooltip.innerHTML = `
+                <strong>Voltaje:</strong> ${voltaje} V<br>
+                <strong>Región:</strong> ${region.nombre}<br>
+                <strong>Amplificación:</strong> ${region.amplificacion}
+            `;
+
+            // Posicionar de forma flotante con respecto al cursor alfa
+            const xPantalla = pos.x * escalaX;
+            const yPantalla = pos.y * escalaY - 75; 
+            tooltip.style.left = `${xPantalla}px`;
+            tooltip.style.top = `${yPantalla}px`;
+        }
+
+        // AUXILIAR CSS EXTRACCIÓN
+        function varToHex(varName) {
+            return getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+        }
+
+        // ==========================================================================
+        // 10. MOTOR DE ANIMACIÓN MICROSCÓPICA (LABORATORIO DE EVENTOS FISICOS)
+        // ==========================================================================
+        function dispararSimulacionFisica() {
+            const v = parseInt(uiRange.value);
+            const reg = obtenerRegionActual(v);
+            
+            // Bloquear botón durante la descarga del pulso
+            btnSimular.disabled = true;
+            displayResultado.style.borderLeftColor = "var(--dorado)";
+            displayResultado.textContent = "⏱️ Capturando traza de partícula incidente e iniciando barrido electrónico...";
+
+            // Limpiar restos de animaciones previas
+            const elementosViejos = visualizadorCamara.querySelectorAll('.particula-incidente, .traza-ionizacion, .ion-positivo, .electron');
+            elementosViejos.forEach(el => el.remove());
+
+            // Dimensiones físicas reales del contenedor
+            const anchoCamara = visualizadorCamara.clientWidth;
+            const altoCamara = visualizadorCamara.clientHeight;
+
+            // PASO 1: Generar entrada de la Partícula Alfa / Beta
+            const particula = document.createElement('div');
+            particula.className = 'particula-incidente';
+            particula.style.left = '0px';
+            particula.style.top = `${altoCamara / 2}px`;
+            visualizadorCamara.appendChild(particula);
+
+            let posX = 0;
+            const targetX = anchoCamara - 120; // Zona de ionización media
+            
+            function animarParticula() {
+                if (posX < targetX) {
+                    posX += 6;
+                    particula.style.left = `${posX}px`;
+                    requestAnimationFrame(animarParticula);
+                } else {
+                    // PASO 2: Colisión e Ionización del gas noble interno
+                    particula.style.transform = "scale(2)";
+                    particula.style.opacity = "0";
+                    crearParIónico(targetX, altoCamara / 2, reg);
+                }
+            }
+            requestAnimationFrame(animarParticula);
+        }
+
+        function crearParIónico(xOrigin, yOrigin, region) {
+            // Crear el Ión Positivo (Carga pesada que viaja lento al cátodo externo izquierdo)
+            const ion = document.createElement('div');
+            ion.className = 'ion-positivo';
+            ion.innerHTML = '+';
+            ion.style.left = `${xOrigin}px`;
+            ion.style.top = `${yOrigin}px`;
+            visualizadorCamara.appendChild(ion);
+
+            // Crear el Electrón Primario (Ligero, viaja veloz al ánodo central derecho)
+            const ePrimario = document.createElement('div');
+            ePrimario.className = 'electron';
+            ePrimario.style.left = `${xOrigin}px`;
+            ePrimario.style.top = `${yOrigin}px`;
+            visualizadorCamara.appendChild(ePrimario);
+
+            // Animación física diferenciada según el Potencial de la Región Operacional
+            let xIon = xOrigin;
+            let xElec = xOrigin;
+            let yElec = yOrigin;
+
+            const anodoX = visualizadorCamara.clientWidth - 40;
+            const catodoX = 12;
+
+            let frame = 0;
+
+            function procesarDescarga() {
+                frame++;
+                let continuarAnimacion = false;
+
+                // Movimiento del Ión (+) hacia la pared izquierda (Cátodo) de forma perezosa
+                if (xIon > catodoX) {
+                    xIon -= 1.2; 
+                    ion.style.left = `${xIon}px`;
+                    continuarAnimacion = true;
+                } else {
+                    ion.style.opacity = "0";
+                }
+
+                // Movimiento del Electrón (-) hacia el Ánodo Central Derecho
+                if (xElec < anodoX) {
+                    // Dinámica de aceleración según el campo eléctrico de la región
+                    let velocidad = 2;
+                    if (region.id >= 2) velocidad = 5; // Aceleración masiva Townsend
+                    
+                    xElec += velocidad;
+                    // Atracción geométrica al centro del ánodo
+                    let desvioY = (visualizadorCamara.clientHeight / 2 - yElec) * 0.08;
+                    yElec += desvioY;
+
+                    ePrimario.style.left = `${xElec}px`;
+                    ePrimario.style.top = `${yElec}px`;
+                    continuarAnimacion = true;
+
+                    // PASO 3: EFECTOS EXCLUSIVOS DE MULTIPLICACIÓN MULTI-AVALANCHA
+                    if (region.id === 2 && frame === 20) {
+                        // Región Proporcional: Generar un par de avalanchas secundarias moderadas
+                        crearDestelloSecundario(xElec, yElec, 3, 'var(--dorado)');
+                    }
+                    if (region.id === 3 && frame % 6 === 0) {
+                        // Región Geiger-Mueller: Saturación total por fotoionización UV a lo largo del hilo
+                        crearDestelloSecundario(xElec, yElec + (Math.random()*40 - 20), 5, '#00EAFF');
+                    }
+                } else {
+                    ePrimario.style.opacity = "0";
+                }
+
+                if (continuarAnimacion) {
+                    requestAnimationFrame(procesarDescarga);
+                } else {
+                    // PASO 4: Mostrar el informe de metrología finalizado
+                    finalizarInformeSimulacion(region);
+                }
+            }
+            requestAnimationFrame(procesarDescarga);
+        }
+
+        // Generador de partículas secundarias para avalanchas de Townsend y Geiger
+        function crearDestelloSecundario(x, y, cantidad, color) {
+            for(let i=0; i<cantidad; i++){
+                const subE = document.createElement('div');
+                subE.className = 'electron';
+                subE.style.left = `${x}px`;
+                subE.style.top = `${y}px`;
+                subE.style.backgroundColor = color;
+                subE.style.boxShadow = `0 0 8px ${color}`;
+                visualizadorCamara.appendChild(subE);
+                
+                let sX = x;
+                let sY = y;
+                let targetAnodo = visualizadorCamara.clientWidth - 40;
+
+                function moverSub() {
+                    if (sX < targetAnodo) {
+                        sX += 4;
+                        sY += (Math.random() * 6 - 3);
+                        subE.style.left = `${sX}px`;
+                        subE.style.top = `${sY}px`;
+                        requestAnimationFrame(moverSub);
+                    } else {
+                        subE.remove();
+                    }
+                }
+                requestAnimationFrame(moverSub);
+            }
+        }
+
+        // INFORME FINAL TRAS LA COLECTA DEL PULSO
+        function finalizarInformeSimulacion(region) {
+            btnSimular.disabled = false;
+            
+            let msg = "";
+            let colorBorde = "var(--gris-recombinacion)";
+
+            switch(region.id) {
+                case 0:
+                    msg = "❌ EVENTO RECOMBINADO: La atracción electrostática natural superó la fuerza del campo aplicado. Los portadores de carga murieron antes de ser censados. Pulso neto nulo (0 V).";
+                    colorBorde = "#7A7E85";
+                    break;
+                case 1:
+                    msg = "✔ PULSO DE IONIZACIÓN ESTABLE: Operación limpia de la Cámara de Ionización. Se recolectó exactamente el 100% de la carga primaria original sin distorsiones ni ruido secundario.";
+                    colorBorde = "var(--rojo-radproct)";
+                    break;
+                case 2:
+                    msg = "⚡ PULSO PROPORCIONAL DETECTADO: Multiplicación gaseosa por avalanchas localizadas de Townsend exitosa. La señal resultante fue amplificada mecánicamente ×10⁴ de forma lineal.";
+                    colorBorde = "var(--dorado)";
+                    break;
+                case 3:
+                    msg = "🚨 AVALANCHA GEIGER GENERADA: Saturación por emisión fotoeléctrica interna ultravioleta generalizada. El pulso alcanzó la amplitud máxima permitida por la geometría del sensor. Energía primaria perdida.";
+                    colorBorde = "#C72F1A";
+                    break;
+                case 4:
+                    msg = "🔥 DESCARGA CONTINUA — PELIGRO: Ruptura dieléctrica severa. El detector entró en un bucle cerrado de arco eléctrico continuo autoalimentado. ¡Peligro de fusión del filamento del ánodo central!";
+                    colorBorde = "var(--rojo-radproct)";
+                    break;
+            }
+
+            displayResultado.style.borderLeftColor = colorBorde;
+            displayResultado.textContent = msg;
+        }
+
+        // ==========================================================================
+        // 11. INICIALIZACIÓN DE LISTENERS Y EVENTOS DEL SISTEMA
+        // ==========================================================================
+        function init() {
+            dibujarCaminosCurvas();
+            
+            // Registro de eventos del ratón/slider
+            uiRange.addEventListener('input', actualizarSimulador);
+            btnSimular.addEventListener('click', dispararSimulacionFisica);
+
+            // Renderizado inicial por defecto
+            actualizarSimulador();
+            
+            // Redimensionamiento dinámico del SVG para mantener el posicionamiento absoluto del tooltip
+            window.addEventListener('resize', () => {
+                const v = parseInt(uiRange.value);
+                const reg = obtenerRegionActual(v);
+                const posAlfa = calcularCoordenadasCurva(v, 'alfa');
+                actualizarTooltip(v, reg, posAlfa);
+            });
+        }
+
+        // Lanzar la aplicación una vez cargado el árbol DOM de forma asíncrona
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

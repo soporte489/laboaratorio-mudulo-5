@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LAB B — Calculadora Estadística de Conteo OPR</title>
+    <style>
+        /* ==========================================================================
+           1. ESTILOS BASE E IDENTIDAD VISUAL RADPROCT
+           ========================================================================== */
+        :root {
+            --bg-principal: #F6F4F1;
+            --rojo-radproct: #E63821;
+            --dorado: #E9BD2B;
+            --negro-tecnico: #292B2D;
+            --verde-validacion: #1B5E20;
+            --blanco: #FFFFFF;
+            --gris-borde: #E2DDD5;
+            --gris-fondo-formula: #FAF9F7;
+            --sombra-suave: rgba(41, 43, 45, 0.06);
+            --sombra-elegante: 0 10px 30px rgba(41, 43, 45, 0.05);
+            --transicion: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Calibri', 'Segoe UI', sans-serif;
+            background-color: var(--bg-principal);
+            color: var(--negro-tecnico);
+            min-height: 100vh;
+            padding: 30px 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .contenedor-principal {
+            max-width: 1440px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        /* ==========================================================================
+           2. ENCABEZADO SUPERIOR
+           ========================================================================== */
+        .encabezado-superior {
+            background-color: var(--blanco);
+            border-radius: 12px;
+            padding: 24px 40px;
+            box-shadow: var(--sombra-elegante);
+            border-left: 6px solid var(--rojo-radproct);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .encabezado-superior::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 150px;
+            height: 100%;
+            background: linear-gradient(135deg, transparent 50%, rgba(233, 189, 43, 0.1) 50%);
+        }
+
+        .encabezado-superior h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            color: var(--negro-tecnico);
+            text-transform: uppercase;
+        }
+
+        .encabezado-superior h2 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--dorado);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 2px;
+            margin-bottom: 8px;
+        }
+
+        .encabezado-superior p {
+            font-size: 0.95rem;
+            color: #616161;
+        }
+
+        /* Disposición en malla tipo Dashboard de Laboratorio */
+        .malla-dashboard {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 24px;
+            align-items: start;
+        }
+
+        @media (max-width: 1100px) {
+            .malla-dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .columna-paneles {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .tarjeta-panel {
+            background-color: var(--blanco);
+            border-radius: 12px;
+            padding: 28px;
+            box-shadow: var(--sombra-elegante);
+            border: 1px solid var(--gris-borde);
+        }
+
+        .tarjeta-panel h3 {
+            font-size: 1.2rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--bg-principal);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* ==========================================================================
+           3. PANEL DE ENTRADA DE DATOS
+           ========================================================================== */
+        .grupo-input {
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .grupo-input label {
+            display: block;
+            font-size: 0.95rem;
+            font-weight: bold;
+            margin-bottom: 4px;
+            color: var(--negro-tecnico);
+        }
+
+        .grupo-input .descripcion-input {
+            font-size: 0.8rem;
+            color: #757575;
+            margin-bottom: 8px;
+            line-height: 1.2;
+        }
+
+        .grupo-input input {
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 8px;
+            border: 2px solid var(--gris-borde);
+            background-color: var(--bg-principal);
+            color: var(--negro-tecnico);
+            transition: var(--transicion);
+        }
+
+        .grupo-input input:focus {
+            outline: none;
+            border-color: var(--rojo-radproct);
+            background-color: var(--blanco);
+            box-shadow: 0 0 0 4px rgba(230, 56, 33, 0.1);
+        }
+
+        .grupo-input .msg-advertencia {
+            color: var(--rojo-radproct);
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-top: 4px;
+            display: none;
+            transition: var(--transicion);
+        }
+
+        /* Estado inválido del input */
+        .grupo-input.invalido input {
+            border-color: var(--rojo-radproct);
+            background-color: rgba(230, 56, 33, 0.02);
+        }
+
+        .grupo-input.invalido .msg-advertencia {
+            display: block;
+        }
+
+        .btn-cargar-caso {
+            width: 100%;
+            background-color: var(--negro-tecnico);
+            color: var(--blanco);
+            border: none;
+            padding: 14px;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            transition: var(--transicion);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-cargar-caso:hover {
+            background-color: #424548;
+            transform: translateY(-1px);
+        }
+
+        /* ==========================================================================
+           4. PANEL DE INTERPRETACIÓN ESTADÍSTICA (DIAGNÓSTICO OPR)
+           ========================================================================== */
+        .semaforo-contenedor {
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            transition: var(--transicion);
+            border: 1px solid transparent;
+        }
+
+        .semaforo-luz {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            transition: var(--transicion);
+        }
+
+        .semaforo-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .semaforo-info .estado-titulo {
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 0.95rem;
+            letter-spacing: 0.5px;
+        }
+
+        .semaforo-info .estado-valor {
+            font-size: 0.85rem;
+            line-height: 1.3;
+        }
+
+        /* Estados dinámicos del semáforo */
+        .semaforo-rojo {
+            background-color: rgba(230, 56, 33, 0.08);
+            border-color: rgba(230, 56, 33, 0.2);
+        }
+        .semaforo-rojo .semaforo-luz {
+            background-color: var(--rojo-radproct);
+            box-shadow: 0 0 12px var(--rojo-radproct);
+        }
+        .semaforo-rojo .estado-titulo { color: var(--rojo-radproct); }
+
+        .semaforo-dorado {
+            background-color: rgba(233, 189, 43, 0.08);
+            border-color: rgba(233, 189, 43, 0.2);
+        }
+        .semaforo-dorado .semaforo-luz {
+            background-color: var(--dorado);
+            box-shadow: 0 0 12px var(--dorado);
+        }
+        .semaforo-dorado .estado-titulo { color: #A57C00; }
+
+        .semaforo-verde {
+            background-color: rgba(27, 94, 32, 0.08);
+            border-color: rgba(27, 94, 32, 0.2);
+        }
+        .semaforo-verde .semaforo-luz {
+            background-color: var(--verde-validacion);
+            box-shadow: 0 0 12px var(--verde-validacion);
+        }
+        .semaforo-verde .estado-titulo { color: var(--verde-validacion); }
+
+        /* Widgets Gráficos de Visualización Mínima */
+        .contenedor-visualizaciones {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .barra-metrologica {
+            background-color: var(--bg-principal);
+            height: 24px;
+            border-radius: 6px;
+            overflow: hidden;
+            position: relative;
+            border: 1px solid var(--gris-borde);
+        }
+
+        .relleno-barra {
+            height: 100%;
+            width: 0%;
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .relleno-barra.rojo { background-color: var(--rojo-radproct); }
+        .relleno-barra.dorado { background-color: var(--dorado); }
+        .relleno-barra.verde { background-color: var(--verde-validacion); }
+
+        .texto-barra {
+            position: absolute;
+            top: 50%;
+            left: 12px;
+            transform: translateY(-50%);
+            font-size: 0.75rem;
+            font-weight: bold;
+            color: var(--negro-tecnico);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        /* Bloque Educativo / Pedagógico Dinámico */
+        .bloque-educativo {
+            background-color: var(--gris-fondo-formula);
+            border-left: 4px solid var(--negro-tecnico);
+            padding: 16px;
+            border-radius: 0 8px 8px 0;
+            margin-top: 15px;
+        }
+
+        .bloque-educativo h4 {
+            font-size: 0.95rem;
+            font-weight: bold;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            color: var(--negro-tecnico);
+        }
+
+        .bloque-educativo p {
+            font-size: 0.88rem;
+            line-height: 1.4;
+            color: #424242;
+        }
+
+        /* ==========================================================================
+           5. PANEL DE CÁLCULOS PASO A PASO
+           ========================================================================== */
+        .contenedor-calculos {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(48%, 1fr));
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .contenedor-calculos {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .tarjeta-calculo {
+            background-color: var(--blanco);
+            border: 1px solid var(--gris-borde);
+            border-radius: 10px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 4px 12px rgba(41, 43, 45, 0.02);
+            transition: var(--transicion);
+        }
+
+        .tarjeta-calculo:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(41, 43, 45, 0.04);
+        }
+
+        .tarjeta-calculo h4 {
+            font-size: 1.05rem;
+            color: var(--negro-tecnico);
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            border-left: 3px solid var(--dorado);
+            padding-left: 8px;
+        }
+
+        /* Estilo específico para las ecuaciones físicas */
+        .caja-formula {
+            background-color: var(--gris-fondo-formula);
+            border-radius: 6px;
+            padding: 14px;
+            margin-bottom: 12px;
+            text-align: center;
+            border: 1px dashed var(--gris-borde);
+        }
+
+        .formula-texto {
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 1.05rem;
+            font-weight: bold;
+            color: var(--negro-tecnico);
+            margin-bottom: 6px;
+        }
+
+        .formula-sustitucion {
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 0.95rem;
+            color: #616161;
+            margin-bottom: 4px;
+        }
+
+        .formula-resultado {
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--rojo-radproct);
+            margin-top: 6px;
+            padding-top: 4px;
+            border-top: 1px solid rgba(41, 43, 45, 0.06);
+        }
+
+        .tarjeta-calculo .explicacion-breve {
+            font-size: 0.88rem;
+            color: #555555;
+            line-height: 1.4;
+            margin-top: auto;
+        }
+
+        /* Decorador dinámico interno para validación de incertidumbre */
+        .badge-interpretacion {
+            display: inline-block;
+            font-size: 0.75rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            padding: 3px 8px;
+            border-radius: 4px;
+            margin-top: 8px;
+            align-self: flex-start;
+        }
+        .badge-ok { background-color: rgba(27, 94, 32, 0.1); color: var(--verde-validacion); }
+        .badge-alert { background-color: rgba(230, 56, 33, 0.1); color: var(--rojo-radproct); }
+
+        /* Estilos de animación fluidos en inputs */
+        @keyframes highlight {
+            0% { background-color: rgba(233, 189, 43, 0.2); }
+            100% { background-color: var(--bg-principal); }
+        }
+        .animar-llenado {
+            animation: highlight 1s ease-out;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="contenedor-principal">
+        
+        <header class="encabezado-superior">
+            <h1>LAB B — Calculadora Estadística de Conteo OPR</h1>
+            <h2>Análisis estadístico para mediciones radiológicas</h2>
+            <p>Evaluación automatizada en tiempo real de incertidumbre instrumental por distribución de Poisson, Relación Señal-Ruido (SNR) y Límite Mínimo Detectable (MDA).</p>
+        </header>
+
+        <div class="malla-dashboard">
+            
+            <div class="columna-paneles">
+                
+                <section class="tarjeta-panel">
+                    <h3>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                        Parámetros de Entrada
+                    </h3>
+                    
+                    <div class="grupo-input" id="div-input-fondo">
+                        <label for="input-nfondo">Cuentas de fondo (N_fondo)</label>
+                        <div class="descripcion-input">Número de cuentas registradas de radiación ambiental natural o ruido de fondo.</div>
+                        <input type="number" id="input-nfondo" min="1" value="2500" placeholder="Ej. 120">
+                        <div class="msg-advertencia">Por favor ingrese un valor entero positivo mayor a cero.</div>
+                    </div>
+
+                    <div class="grupo-input" id="div-input-muestra">
+                        <label for="input-nmuestra">Cuentas totales de muestra (N_muestra)</label>
+                        <div class="descripcion-input">Número total de cuentas medidas en el equipo (incluye muestra + fondo).</div>
+                        <input type="number" id="input-nmuestra" min="1" value="2704" placeholder="Ej. 450">
+                        <div class="msg-advertencia">El conteo total debe ser un número entero mayor a cero.</div>
+                    </div>
+
+                    <div class="grupo-input" id="div-input-tiempo">
+                        <label for="input-tiempo">Tiempo de medición (t)</label>
+                        <div class="descripcion-input">Tiempo de adquisición física invertido durante la integración (minutos).</div>
+                        <input type="number" id="input-tiempo" min="0.001" step="any" value="10" placeholder="Ej. 5">
+                        <div class="msg-advertencia">El tiempo operacional debe ser mayor a cero.</div>
+                    </div>
+
+                    <button class="btn-cargar-caso" id="btn-demo">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                        Cargar caso de ejemplo
+                    </button>
+                </section>
+
+                <section class="tarjeta-panel">
+                    <h3>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                        Diagnóstico Técnico OPR
+                    </h3>
+
+                    <div class="semaforo-contenedor semaforo-rojo" id="opr-semaforo">
+                        <div class="semaforo-luz"></div>
+                        <div class="semaforo-info">
+                            <span class="estado-titulo" id="semaforo-txt-titulo">Cargando análisis...</span>
+                            <span class="estado-valor" id="semaforo-txt-cuerpo">-</span>
+                        </div>
+                    </div>
+
+                    <div class="contenedor-visualizaciones">
+                        <div class="barra-metrologica">
+                            <div class="texto-barra">Magnitud de la Señal Neta</div>
+                            <div class="relleno-barra verde" id="bar-senal"></div>
+                        </div>
+
+                        <div class="barra-metrologica">
+                            <div class="texto-barra">Margen de Seguridad sobre MDA</div>
+                            <div class="relleno-barra dorado" id="bar-mda"></div>
+                        </div>
+                    </div>
+
+                    <div class="bloque-educativo">
+                        <h4 id="ped-titulo">Criterio Radiológico</h4>
+                        <p id="ped-cuerpo">Cargando el análisis físico de los parámetros estadísticos...</p>
+                    </div>
+                </section>
+
+            </div>
+
+            <main class="tarjeta-panel">
+                <h3>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="4" y1="9" x2="20" y2="9"></line><line x1="4" y1="15" x2="20" y2="15"></line><line x1="10" y1="3" x2="10" y2="21"></line><line x1="14" y1="3" x2="14" y2="21"></line></svg>
+                    3. Desglose Matemático y Cálculos Paso a Paso
+                </h3>
+
+                <div class="contenedor-calculos">
+                    
+                    <article class="tarjeta-calculo">
+                        <h4>1. Señal Neta (R_neta)</h4>
+                        <div class="caja-formula">
+                            <div class="formula-texto">Señal = N_muestra - N_fondo</div>
+                            <div class="formula-sustitucion" id="calc-sust-s">-</div>
+                            <div class="formula-resultado" id="calc-res-s">- cuentas</div>
+                        </div>
+                        <p class="explicacion-breve">Extrae la contribución real de la muestra radiactiva eliminando la radiación cósmica e instrumental de fondo presente en el entorno.</p>
+                    </article>
+
+                    <article class="tarjeta-calculo">
+                        <h4>2. Incertidumbre Absoluta (σ)</h4>
+                        <div class="caja-formula">
+                            <div class="formula-texto">σ = √(N_muestra + N_fondo)</div>
+                            <div class="formula-sustitucion" id="calc-sust-sigma">-</div>
+                            <div class="formula-resultado" id="calc-res-sigma">- cuentas</div>
+                        </div>
+                        <p class="explicacion-breve">Desviación estándar absoluta de la medición neta combinada. Al basarse en conteos nucleares, sigue la variabilidad intrínseca determinada por la estadística de Poisson.</p>
+                    </article>
+
+                    <article class="tarjeta-calculo">
+                        <h4>3. Incertidumbre Relativa (%)</h4>
+                        <div class="caja-formula">
+                            <div class="formula-texto">Incertidumbre Relativa = (σ / Señal) × 100%</div>
+                            <div class="formula-sustitucion" id="calc-sust-rel">-</div>
+                            <div class="formula-resultado" id="calc-res-rel">- %</div>
+                        </div>
+                        <p class="explicacion-breve">Muestra el peso porcentual del error frente a la señal medida. Un OPR busca valores bajos para garantizar la precisión del ensayo de tasa de dosis o actividad.</p>
+                        <span class="badge-interpretacion" id="badge-error">Invalido</span>
+                    </article>
+
+                    <article class="tarjeta-calculo">
+                        <h4>4. Relación Señal-Ruido (SNR)</h4>
+                        <div class="caja-formula">
+                            <div class="formula-texto">SNR = Señal / √N_fondo</div>
+                            <div class="formula-sustitucion" id="calc-sust-snr">-</div>
+                            <div class="formula-resultado" id="calc-res-snr">-</div>
+                        </div>
+                        <p class="explicacion-breve">Parámetro adimensional que cuantifica cuántas veces supera la señal neta a las fluctuaciones estadísticas naturales del ruido blanco de fondo ambiental.</p>
+                    </article>
+
+                    <article class="tarjeta-calculo" style="grid-column: 1 / -1;">
+                        <h4>5. Límite Mínimo Detectable (MDA) — Criterio de Currie</h4>
+                        <div class="caja-formula">
+                            <div class="formula-texto">MDA = 4.65 × √N_fondo + 2.71</div>
+                            <div class="formula-sustitucion" id="calc-sust-mda">-</div>
+                            <div class="formula-resultado" id="calc-res-mda">- cuentas</div>
+                        </div>
+                        <p class="explicacion-breve">Representa la cantidad mínima de cuentas netas que el detector es físicamente capaz de discriminar con un 95% de confianza analítica, evitando cometer falsos positivos (Errores tipo I) o falsos negativos (Errores tipo II).</p>
+                    </article>
+
+                </div>
+            </main>
+
+        </div>
+    </div>
+
+    <script>
+        // CAPTURA DE COMPONENTES DEL INTERFAZ DEL DOM
+        const uiFondo = document.getElementById('input-nfondo');
+        const uiMuestra = document.getElementById('input-nmuestra');
+        const uiTiempo = document.getElementById('input-tiempo');
+        const btnDemo = document.getElementById('btn-demo');
+
+        // Referencias de desgloses de cálculo
+        const sSust = document.getElementById('calc-sust-s');
+        const sRes = document.getElementById('calc-res-s');
+        const sigSust = document.getElementById('calc-sust-sigma');
+        const sigRes = document.getElementById('calc-res-sigma');
+        const relSust = document.getElementById('calc-sust-rel');
+        const relRes = document.getElementById('calc-res-rel');
+        const snrSust = document.getElementById('calc-sust-snr');
+        const snrRes = document.getElementById('calc-res-snr');
+        const mdaSust = document.getElementById('calc-sust-mda');
+        const mdaRes = document.getElementById('calc-res-mda');
+        const badgeError = document.getElementById('badge-error');
+
+        // Referencias de interpretación y semáforo
+        const semaforo = document.getElementById('opr-semaforo');
+        const semaforoTitulo = document.getElementById('semaforo-txt-titulo');
+        const semaforoCuerpo = document.getElementById('semaforo-txt-cuerpo');
+        const pedTitulo = document.getElementById('ped-titulo');
+        const pedCuerpo = document.getElementById('ped-cuerpo');
+
+        // Barras visuales
+        const barSenal = document.getElementById('bar-senal');
+        const barMda = document.getElementById('bar-mda');
+
+        // MODELO DE NEGOCIO MATEMÁTICO EN UN OBJETO REUTILIZABLE
+        const AnalizadorEstadistico = {
+            calcular: function(nFondo, nMuestra) {
+                const senal = nMuestra - nFondo;
+                const incertidumbreAbsoluta = Math.sqrt(nMuestra + nFondo);
+                const incertidumbreRelativa = senal > 0 ? (incertidumbreAbsoluta / senal) * 100 : Infinity;
+                const snr = nFondo > 0 ? senal / Math.sqrt(nFondo) : 0;
+                const mda = 4.65 * Math.sqrt(nFondo) + 2.71;
+
+                return { senal, incertidumbreAbsoluta, incertidumbreRelativa, snr, mda };
+            }
+        };
+
+        // GESTIÓN DE VALIDACIONES ROBUSTAS DE LOS INPUTS
+        function validarCampos() {
+            let valido = true;
+
+            // Validar cuentas de fondo
+            const valFondo = parseFloat(uiFondo.value);
+            const divFondo = document.getElementById('div-input-fondo');
+            if (isNaN(valFondo) || valFondo <= 0 || !Number.isInteger(valFondo)) {
+                divFondo.classList.add('invalido');
+                valido = false;
+            } else {
+                divFondo.classList.remove('invalido');
+            }
+
+            // Validar cuentas de muestra
+            const valMuestra = parseFloat(uiMuestra.value);
+            const divMuestra = document.getElementById('div-input-muestra');
+            if (isNaN(valMuestra) || valMuestra <= 0 || !Number.isInteger(valMuestra)) {
+                divMuestra.classList.add('invalido');
+                valido = false;
+            } else {
+                divMuestra.classList.remove('invalido');
+            }
+
+            // Validar tiempo
+            const valTiempo = parseFloat(uiTiempo.value);
+            const divTiempo = document.getElementById('div-input-tiempo');
+            if (isNaN(valTiempo) || valTiempo <= 0) {
+                divTiempo.classList.add('invalido');
+                valido = false;
+            } else {
+                divTiempo.classList.remove('invalido');
+            }
+
+            return valido;
+        }
+
+        // MOTOR PRINCIPAL DE PROCESAMIENTO Y ACTUALIZACIÓN VISUAL
+        function procesarMetrologia() {
+            if (!validarCampos()) {
+                frenarVisualizacionPorError();
+                return;
+            }
+
+            const nFondo = parseInt(uiFondo.value);
+            const nMuestra = parseInt(uiMuestra.value);
+            const tiempo = parseFloat(uiTiempo.value);
+
+            // Ejecución de la lógica analítica de física nuclear
+            const res = AnalizadorEstadistico.calcular(nFondo, nMuestra);
+
+            // Renderizado de Tarjeta 1: Señal Neta
+            sSust.textContent = `Señal = ${nMuestra} - ${nFondo}`;
+            sRes.textContent = `${res.senal.toLocaleString('es-ES')} cuentas`;
+
+            // Renderizado de Tarjeta 2: Incertidumbre Absoluta
+            sigSust.textContent = `σ = √(${nMuestra} + ${nFondo}) = √${nMuestra + nFondo}`;
+            sigRes.textContent = `± ${res.incertidumbreAbsoluta.toFixed(2)} cuentas`;
+
+            // Renderizado de Tarjeta 3: Incertidumbre Relativa
+            if(res.senal <= 0) {
+                relSust.textContent = `Incertidumbre Relativa = (${res.incertidumbreAbsoluta.toFixed(2)} / ${res.senal})`;
+                relRes.textContent = `Indeterminada`;
+                badgeError.className = "badge-interpretacion badge-alert";
+                badgeError.textContent = "Señal Nula o Negativa";
+            } else {
+                relSust.textContent = `Incertidumbre Relativa = (${res.incertidumbreAbsoluta.toFixed(2)} / ${res.senal}) × 100%`;
+                relRes.textContent = `${res.incertidumbreRelativa.toFixed(2)} %`;
+                
+                if (res.incertidumbreRelativa <= 10) {
+                    badgeError.className = "badge-interpretacion badge-ok";
+                    badgeError.textContent = "Precisión Excelente (<10%)";
+                } else if (res.incertidumbreRelativa <= 25) {
+                    badgeError.className = "badge-interpretacion badge-ok";
+                    badgeError.textContent = "Aceptable para Tamizaje";
+                } else {
+                    badgeError.className = "badge-interpretacion badge-alert";
+                    badgeError.textContent = "Incertidumbre Elevada";
+                }
+            }
+
+            // Renderizado de Tarjeta 4: Relación Señal-Ruido (SNR)
+            snrSust.textContent = `SNR = ${res.senal} / √${nFondo} = ${res.senal} / ${Math.sqrt(nFondo).toFixed(2)}`;
+            snrRes.textContent = `${res.snr.toFixed(2)}`;
+
+            // Renderizado de Tarjeta 5: Límite Mínimo Detectable (MDA)
+            mdaSust.textContent = `MDA = 4.65 × √${nFondo} + 2.71 = 4.65 × ${Math.sqrt(nFondo).toFixed(2)} + 2.71`;
+            mdaRes.textContent = `${res.mda.toFixed(2)} cuentas netas`;
+
+            // CONTROL DE LOGICA DEL SEMÁFORO DE CALIDAD OPERACIONAL Y TEXTOS PEDAGÓGICOS
+            // Reiniciar clases del semáforo
+            semaforo.className = "semaforo-contenedor";
+
+            if (res.snr < 3) {
+                // ESTADO CRÍTICO - SEÑAL PERDIDA EN EL RUIDO BLANCO
+                semaforo.classList.add('semaforo-rojo');
+                semaforoTitulo.textContent = "Señal estadísticamente dudosa";
+                semaforoCuerpo.textContent = `SNR de ${res.snr.toFixed(2)} inferior al umbral crítico de Rose (SNR < 3).`;
+
+                pedTitulo.textContent = "Análisis Crítico (Falso Positivo)";
+                pedCuerpo.textContent = "La diferencia entre la muestra y el fondo es tan pequeña que las fluctuaciones estadísticas naturales del entorno justifican la lectura por puro azar. Como OPR, usted no puede afirmar con certeza científica que existe material radiactivo en la muestra. Requiere aumentar drásticamente el tiempo de medición.";
+                
+                // Mapear barras
+                barSenal.style.width = `${Math.max(0, Math.min(100, (res.senal / res.mda) * 50))}%`;
+                barSenal.className = "relleno-barra rojo";
+                barMda.style.width = "0%";
+            } 
+            else if (res.snr >= 3 && res.snr <= 10) {
+                // ESTADO MARGINAL - DETECTABLE PERO CON ALTA INCERTIDUMBRE
+                semaforo.classList.add('semaforo-dorado');
+                semaforoTitulo.textContent = "Señal detectable pero marginal";
+                semaforoCuerpo.textContent = `SNR de ${res.snr.toFixed(2)} en zona gris (3 ≤ SNR ≤ 10).`;
+
+                pedTitulo.textContent = "Criterio de Zona Gris";
+                pedCuerpo.textContent = "El detector registra radiación por encima del fondo, pero la dispersión de los datos (incertidumbre) sigue siendo representativa. El pulso neto superó la barrera matemática del MDA de Currie, garantizando que hay actividad, pero la cuantificación numérica de la dosis o Bq posee un margen de error alto para fines legales.";
+                
+                // Mapear barras
+                barSenal.style.width = "70%";
+                barSenal.className = "relleno-barra dorado";
+                barMda.style.width = `${Math.min(100, ((res.senal - res.mda) / res.mda) * 100)}%`;
+                barMda.className = "relleno-barra dorado";
+            } 
+            else {
+                // ESTADO EXCELENTE - TOTALMENTE CONFIABLE
+                semaforo.classList.add('semaforo-verde');
+                semaforoTitulo.textContent = "Medición estadísticamente confiable";
+                semaforoCuerpo.textContent = `SNR de ${res.snr.toFixed(2)} óptimo (SNR > 10).`;
+
+                pedTitulo.textContent = "Conformidad Metrológica";
+                pedCuerpo.textContent = "Excelente relación de conteo. La influencia de las fluctuaciones de fondo es despreciable frente al volumen de la señal neta. La desviación estándar relativa es óptima, cumpliendo con los estándares internacionales de protección radiológica para liberación de áreas o caracterización de desechos.";
+                
+                // Mapear barras
+                barSenal.style.width = "100%";
+                barSenal.className = "relleno-barra verde";
+                barMda.style.width = "100%";
+                barMda.className = "relleno-barra verde";
+            }
+        }
+
+        // LIMPIEZA DE PANTALLA EN CASO DE ERRORES DE USUARIO
+        function frenarVisualizacionPorError() {
+            const desgloses = [sSust, sRes, sigSust, sigRes, relSust, relRes, snrSust, snrRes, mdaSust, mdaRes];
+            desgloses.forEach(el => el.textContent = "Error de datos");
+            
+            semaforo.className = "semaforo-contenedor semaforo-rojo";
+            semaforoTitulo.textContent = "Entrada inválida";
+            semaforoCuerpo.textContent = "Corrija los campos señalados en rojo en el panel izquierdo.";
+            
+            pedTitulo.textContent = "Error Técnico Detectado";
+            pedCuerpo.textContent = "El sistema de supervisión metrológica ha bloqueado los cálculos debido a que los valores ingresados violan las leyes físicas operacionales (ej. conteos negativos o fraccionarios inaceptables para conteo discreto de Poisson).";
+
+            barSenal.style.width = "0%";
+            barMda.style.width = "0%";
+            badgeError.className = "badge-interpretacion badge-alert";
+            badgeError.textContent = "Invalido";
+        }
+
+        // CONTROLADOR DE CASOS DE ENTRENAMIENTO PRECONSTRUIDOS
+        function cargarCasoEjemplo() {
+            // Aplicar efectos visuales de llenado dinámico de datos
+            const inputs = [uiFondo, uiMuestra, uiTiempo];
+            inputs.forEach(input => {
+                input.parentElement.classList.add('animar-llenado');
+                setTimeout(() => input.parentElement.classList.remove('animar-llenado'), 1000);
+            });
+
+            uiFondo.value = 2500;
+            uiMuestra.value = 2704;
+            uiTiempo.value = 10;
+
+            // Disparar recálculo del núcleo estadístico de inmediato
+            procesarMetrologia();
+        }
+
+        // REGISTRO ASINCRÓNICO DE EVENTOS INTERACTIVOS (LISTENERS)
+        function inicializarLaboratorio() {
+            uiFondo.addEventListener('input', procesarMetrologia);
+            uiMuestra.addEventListener('input', procesarMetrologia);
+            uiTiempo.addEventListener('input', procesarMetrologia);
+            btnDemo.addEventListener('click', cargarCasoEjemplo);
+
+            // Lanzar primer ciclo automático para que la app no inicie vacía
+            procesarMetrologia();
+        }
+
+        // Inicializar cuando el DOM esté completamente mapeado
+        document.addEventListener('DOMContentLoaded', inicializarLaboratorio);
+    </script>
+</body>
+</html>

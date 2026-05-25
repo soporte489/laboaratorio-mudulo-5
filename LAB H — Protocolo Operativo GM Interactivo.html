@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LAB H — Protocolo Operativo GM Interactivo</title>
+    <style>
+        /* ==========================================================================
+           1. ARQUITECTURA DE ESTILOS E IDENTIDAD VISUAL RADPROCT
+           ========================================================================== */
+        :root {
+            --bg-principal: #F6F4F1;
+            --rojo-radproct: #E63821;
+            --dorado-radproct: #E9BD2B;
+            --negro-tecnico: #292B2D;
+            --verde-validacion: #1B5E20;
+            --blanco: #FFFFFF;
+            --gris-borde: #DEDAD3;
+            --transicion: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --sombra: 0 4px 15px rgba(41, 43, 45, 0.05);
+            --sombra-tarjeta: 0 8px 24px rgba(41, 43, 45, 0.06);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Calibri', 'Segoe UI', sans-serif;
+            background-color: var(--bg-principal);
+            color: var(--negro-tecnico);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .contenedor-dashboard {
+            max-width: 1400px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .top-brand {
+            color: var(--rojo-radproct);
+            font-size: 0.85rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: -10px;
+        }
+
+        /* Encabezado */
+        .encabezado-principal {
+            background-color: var(--blanco);
+            border-radius: 12px;
+            padding: 20px 30px;
+            box-shadow: var(--sombra);
+            border-left: 6px solid var(--rojo-radproct);
+            border-bottom: 2px solid var(--dorado-radproct);
+        }
+
+        .encabezado-principal h1 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: -0.5px;
+        }
+
+        .encabezado-principal h2 {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 2px;
+        }
+
+        /* ==========================================================================
+           2. PANEL DE SELECCIÓN DE MODOS OPERACIONALES
+           ========================================================================== */
+        .panel-modos {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+
+        .btn-modo {
+            background-color: var(--blanco);
+            border: 2px solid var(--gris-borde);
+            border-radius: 10px;
+            padding: 16px 20px;
+            cursor: pointer;
+            transition: var(--transicion);
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            box-shadow: var(--sombra);
+        }
+
+        .btn-modo:hover {
+            border-color: var(--negro-tecnico);
+            transform: translateY(-1px);
+        }
+
+        .btn-modo.activo {
+            border-color: var(--rojo-radproct);
+            background-color: var(--blanco);
+            box-shadow: 0 0 0 4px rgba(230, 56, 33, 0.08), var(--sombra-tarjeta);
+        }
+
+        .btn-modo h3 {
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            color: var(--negro-tecnico);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-modo.activo h3 { color: var(--rojo-radproct); }
+
+        .btn-modo p {
+            font-size: 0.85rem;
+            color: #666;
+            line-height: 1.3;
+        }
+
+        /* HUD De Telemetría y Progreso */
+        .hud-barra-datos {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            align-items: center;
+            gap: 24px;
+            background-color: var(--blanco);
+            padding: 16px 24px;
+            border-radius: 10px;
+            box-shadow: var(--sombra);
+            border: 1px solid var(--gris-borde);
+        }
+
+        .contenedor-barra-progreso {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            width: 100%;
+        }
+        .lbl-progreso { font-size: 0.8rem; font-weight: bold; text-transform: uppercase; color: #777; }
+        .barra-base { background: #E4E1DC; height: 12px; border-radius: 6px; overflow: hidden; position: relative; }
+        .barra-relleno { background-color: var(--rojo-radproct); height: 100%; width: 0%; transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+
+        .marcador-puntos-digital {
+            background-color: var(--negro-tecnico);
+            color: var(--blanco);
+            padding: 8px 18px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 1.4rem;
+            font-weight: bold;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .marcador-puntos-digital span { font-size: 0.65rem; text-transform: uppercase; color: #8D939C; font-family: sans-serif; letter-spacing: 0.5px; }
+
+        /* ==========================================================================
+           3. ESPACIO DE TRABAJO PRINCIPAL (ARRASTRE Y FLUJO)
+           ========================================================================== */
+        .malla-trabajo {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+        @media (max-width: 1024px) { .malla-trabajo { grid-template-columns: 1fr; } }
+
+        .col-columna-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .titulo-bloque-malla {
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            font-weight: bold;
+            letter-spacing: 0.3px;
+            color: var(--negro-tecnico);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Área de origen de tarjetas desordenadas */
+        .zona-tarjetas-disponibles {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 12px;
+            background-color: rgba(222, 218, 211, 0.25);
+            border: 2px dashed var(--gris-borde);
+            border-radius: 12px;
+            padding: 16px;
+            min-height: 250px;
+            align-content: start;
+        }
+
+        /* Área de destino cronológica ordenada */
+        .zona-secuencia-destino {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background-color: var(--blanco);
+            border: 2px dashed var(--gris-borde);
+            border-radius: 12px;
+            padding: 20px;
+            min-height: 400px;
+            box-shadow: var(--sombra);
+        }
+
+        .zona-secuencia-destino.dragover {
+            border-color: var(--rojo-radproct);
+            background-color: rgba(230, 56, 33, 0.01);
+            box-shadow: inset 0 0 12px rgba(230, 56, 33, 0.05);
+        }
+
+        /* ==========================================================================
+           4. MAQUETACIÓN MODULAR DE LAS TARJETAS (DRAGGABLE CARDS)
+           ========================================================================== */
+        .tarjeta-paso-gm {
+            background-color: var(--blanco);
+            border: 1px solid var(--gris-borde);
+            border-radius: 8px;
+            padding: 14px;
+            cursor: grab;
+            user-select: none;
+            transition: var(--transicion);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            box-shadow: var(--sombra);
+            position: relative;
+        }
+
+        .tarjeta-paso-gm:active { cursor: grabbing; }
+
+        .tarjeta-paso-gm:hover {
+            transform: translateY(-2px);
+            border-color: #B2AEA7;
+            box-shadow: var(--sombra-tarjeta);
+        }
+
+        .tarjeta-paso-gm.dragging {
+            opacity: 0.4;
+            transform: scale(0.96);
+            border-color: var(--rojo-radproct);
+            box-shadow: 0 0 12px rgba(230, 56, 33, 0.2);
+        }
+
+        .tarjeta-paso-gm .txt-desc-paso { font-size: 0.92rem; font-weight: bold; line-height: 1.3; }
+
+        .categoria-badge {
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            font-weight: bold;
+            letter-spacing: 0.3px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            align-self: flex-start;
+        }
+        .cat-pre { background-color: rgba(41, 43, 45, 0.08); color: var(--negro-tecnico); }
+        .cat-durante { background-color: rgba(233, 189, 43, 0.15); color: #9E7D0A; }
+        .cat-post { background-color: rgba(230, 56, 33, 0.08); color: var(--rojo-radproct); }
+
+        /* Estados de validación post-verificación */
+        .tarjeta-paso-gm.eval-ok {
+            border-color: var(--verde-validacion) !important;
+            background-color: rgba(27, 94, 32, 0.03);
+            box-shadow: 0 0 10px rgba(27, 94, 32, 0.15);
+        }
+        .tarjeta-paso-gm.eval-fail {
+            border-color: var(--rojo-radproct) !important;
+            background-color: rgba(230, 56, 33, 0.03);
+            animation: shake 0.4s ease-in-out;
+            box-shadow: 0 0 10px rgba(230, 56, 33, 0.15);
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            75% { transform: translateX(4px); }
+        }
+
+        .indicador-orden-flujo {
+            position: absolute;
+            right: 12px;
+            top: 12px;
+            font-family: monospace;
+            font-size: 0.8rem;
+            font-weight: bold;
+            color: #8D8A83;
+            background: var(--bg-principal);
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* ==========================================================================
+           5. BOTÓN DE DISPARO Y CONTENEDOR DE FEEDBACK TÉCNICO
+           ========================================================================== */
+        .btn-verificar-secuencia {
+            background-color: var(--rojo-radproct);
+            color: var(--blanco);
+            border: none;
+            padding: 14px 40px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(230, 56, 33, 0.2);
+            transition: var(--transicion);
+            align-self: center;
+            margin: 10px 0;
+        }
+        .btn-verificar-secuencia:hover { background-color: #C72F1A; transform: translateY(-1px); box-shadow: 0 6px 16px rgba(230, 56, 33, 0.3); }
+        .btn-verificar-secuencia:disabled { background-color: #C4C1BC; cursor: not-allowed; box-shadow: none; transform: none; }
+
+        /* Terminal de caja negra pedagógica */
+        .consola-feedback-negra {
+            background-color: var(--negro-tecnico);
+            border-radius: 12px;
+            padding: 24px;
+            color: #D3D8E0;
+            box-shadow: inset 0 4px 15px rgba(0,0,0,0.6);
+            border-left: 5px solid var(--gris-borde);
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            min-height: 120px;
+            transition: var(--transicion);
+        }
+        .consola-feedback-negra.success { border-left-color: var(--verde-validacion); }
+        .consola-feedback-negra.error { border-left-color: var(--rojo-radproct); }
+
+        .consola-feedback-negra h4 { font-size: 1.05rem; text-transform: uppercase; color: var(--blanco); letter-spacing: 0.5px; }
+        .consola-feedback-negra p { font-size: 0.92rem; line-height: 1.45; color: #BAC2CC; }
+
+        .item-glosario-error {
+            background: rgba(255,255,255,0.03);
+            padding: 10px 14px;
+            border-radius: 6px;
+            border-left: 3px solid var(--rojo-radproct);
+            font-size: 0.88rem;
+            line-height: 1.4;
+        }
+
+        /* Switch de Modo Avanzado */
+        .control-modo-avanzado {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.88rem;
+            font-weight: bold;
+            cursor: pointer;
+            align-self: flex-start;
+        }
+        .control-modo-avanzado input { cursor: pointer; accent-color: var(--rojo-radproct); }
+    </style>
+</head>
+<body>
+
+    <div class="contenedor-dashboard">
+        <div class="top-brand">Radproct | SAFERAY FOR ALL</div>
+
+        <header class="encabezado-principal">
+            <h1>LAB H — Protocolo Operativo GM</h1>
+            <h2>Simulador interactivo de secuencia operacional por drag-and-drop</h2>
+        </header>
+
+        <nav class="panel-modos">
+            <button class="btn-modo activo" data-modo="busqueda">
+                <h3><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg> MODO BÚSQUEDA</h3>
+                <p>Localización expedita de fuentes huérfanas o fugas. Barrido dinámico rápido optimizando la sensibilidad sonora de la tasa de cuentas.</p>
+            </button>
+            <button class="btn-modo" data-modo="contaminacion">
+                <h3><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"></path><path d="M12 6v6l4 2"></path></svg> MODO CONTAMINACIÓN</h3>
+                <p>Monitoreo de superficies fijas o libres. Técnica de barrido geométrica ultra-lenta (cpm) manteniendo distancia constante a ventana abierta.</p>
+            </button>
+            <button class="btn-modo" data-modo="area">
+                <h3><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2a10 10 0 0 1 10 10c0 5.523-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2z"></path><path d="M12 6v6M12 16h.01"></path></svg> MODO ÁREA ambiental</h3>
+                <p>Evaluación de tasas de equivalente de dosis ambiental de fondo (μSv/h). Control crítico de tiempos muertos y saturación en campos vivos.</p>
+            </button>
+        </nav>
+
+        <div class="hud-barra-datos">
+            <div class="contenedor-barra-progreso">
+                <div class="lbl-progreso">Conformidad procedimental: <span id="txt-pct-progreso">0%</span></div>
+                <div class="barra-base">
+                    <div class="barra-relleno" id="visual-barra-relleno"></div>
+                </div>
+            </div>
+            <div class="marcador-puntos-digital">
+                <div id="lbl-puntos">000</div>
+                <span>Score OPR</span>
+            </div>
+        </div>
+
+        <div class="malla-trabajo">
+            
+            <div class="col-columna-panel">
+                <div class="titulo-bloque-malla">
+                    <span>Módulos de Protocolo Disponibles</span>
+                    <span style="font-size:0.75rem; color:#666; font-weight:normal;">Arrastre los bloques hacia el timeline derecho</span>
+                </div>
+                <div class="zona-tarjetas-disponibles" id="pool-origen-tarjetas">
+                    </div>
+            </div>
+
+            <div class="col-columna-panel">
+                <div class="titulo-bloque-malla">Secuencia Cronológica del OPR</div>
+                <div class="zona-secuencia-destino" id="destino-timeline-flujo">
+                    </div>
+            </div>
+
+        </div>
+
+        <button class="btn-verificar-secuencia" id="btn-trigger-verificacion">Verificar Protocolo Operacional</button>
+
+        <footer class="consola-feedback-negra" id="consola-tecnica">
+            <h4>Terminal de Auditoría Metrológica</h4>
+            <p id="txt-consola-mensaje">Organice las acciones operativas en el timeline de flujo y presione "Verificar Protocolo" para iniciar la simulación de supervisión nuclear.</p>
+            <div id="contenedor-desglose-errores" style="display:flex; flex-direction:column; gap:8px;"></div>
+            
+            <div class="control-modo-avanzado">
+                <input type="checkbox" id="chk-modo-avanzado">
+                <label for="chk-modo-avanzado">Mostrar explicación física detallada de la interacción instrumental</label>
+            </div>
+        </footer>
+
+    </div>
+
+    <script>
+        // BANCO DE DATOS MAESTRO DE LOS PASOS OPERACIONALES DEL TUBO GM
+        const BANCO_PASOS = {
+            "verificar_calibracion": { texto: "Verificar fecha de calibración legal", cat: "pre", icono: "📋",
+                descFisica: "Garantiza la trazabilidad metrológica y validez judicial de las lecturas. Un sensor sin certificado vigente no puede ser usado de forma oficial." },
+            "inspeccionar_mica": { texto: "Inspeccionar ventana frontal de mica", cat: "pre", icono: "🔍",
+                descFisica: "Busca microperforaciones. La mica es sumamente delgada (~1.5 mg/cm²) para dejar pasar radiación Alfa/Beta; si se perfora, se pierde el quench gas interno del tubo." },
+            "revisar_bateria": { texto: "Comprobar tensión de baterías", cat: "pre", icono: "🔋",
+                descFisica: "Asegura el potencial de polarización en la meseta Geiger (normalmente de 700-900V). Torsiones de voltaje por batería baja provocan subestimación severa de dosis." },
+            "encender_instrumento": { texto: "Encender equipo y verificar autodiagnóstico", cat: "pre", icono: "⚡",
+                descFisica: "Inicializa el microprocesador y comprueba la continuidad del circuito preamplificador de pulsos antes de entrar a zona caliente." },
+            "verificar_fondo": { texto: "Medir y registrar fondo radiológico de área", cat: "pre", icono: "🌍",
+                descFisica: "Establece la línea de base estadística (Poisson). Obligatorio para poder realizar posteriormente el descuento neto real atribuible a la fuente." },
+            
+            "distancia_barrido": { texto: "Ajustar distancia constante a la superficie", cat: "durante", icono: "📏",
+                descFisica: "Crucial en contaminación. Alfas y betas se atenuan exponencialmente en aire. Variar la distancia invalida la reproducibilidad geométrica del ensayo." },
+            "velocidad_constante": { texto: "Mantener velocidad de avance lenta y uniforme", cat: "durante", icono: "⏱️",
+                descFisica: "Previene pasar de largo focos calientes puntuales debido al tiempo muerto intrínseco y la constante de tiempo de integración del circuito electrónico." },
+            "evitar_contacto": { texto: "Evitar contacto directo de la mica con superficies", cat: "durante", icono: "❌",
+                descFisica: "Evita la transferencia directa de contaminación al detector (lo que anularía el inventario) y protege la ventana de roturas por fricción mecánica." },
+            "activar_audio": { texto: "Activar discriminación sonora de pulsos (Clics)", cat: "durante", icono: "🔊",
+                descFisica: "En modo búsqueda, el oído humano responde a cambios de frecuencia acústica más rápido de lo que el display digital actualiza la media matemática." },
+            "monitorear_saturación": { texto: "Monitorear indicadores de saturación/parálisis", cat: "durante", icono: "🚨",
+                descFisica: "Evita el colapso operativo. En campos extremos de tasa de dosis, el tubo Geiger entra en descarga continua (parálisis) mostrando falsamente cero." },
+            
+            "descontaminar_sonda": { texto: "Inspeccionar y descontaminar chasis exterior", cat: "post", icono: "🧼",
+                descFisica: "Garantiza que el instrumental no disperse material radiactivo fuera del perímetro controlado al finalizar el turno de control." },
+            "apagar_equipo": { texto: "Apagar el instrumento correctamente", cat: "post", icono: "📴",
+                descFisica: "Corta la alta tensión del ánodo central, previniendo el desgaste prematuro del gas halógeno amortiguador por descargas espurias en almacén." },
+            "registrar_bitacora": { texto: "Firmar registros técnicos en bitácora OPR", cat: "post", icono: "📝",
+                descFisica: "Inscribe los datos con valor legal y metrológico para el historial dosimétrico institucional y archivo de licenciamiento regulatorio." }
+        };
+
+        // SECUENCIAS LÓGICAS ESTABLECIDAS SEGÚN EL MODO DE TRABAJO SELECCIONADO
+        const SECUENCIAS_CORRECTAS = {
+            "busqueda": [
+                "verificar_calibracion", "revisar_bateria", "encender_instrumento", "verificar_fondo",
+                "activar_audio", "velocidad_constante", "monitorear_saturación",
+                "apagar_equipo", "registrar_bitacora"
+            ],
+            "contaminacion": [
+                "verificar_calibracion", "inspeccionar_mica", "revisar_bateria", "encender_instrumento", "verificar_fondo",
+                "distancia_barrido", "velocidad_constante", "evitar_contacto",
+                "descontaminar_sonda", "apagar_equipo", "registrar_bitacora"
+            ],
+            "area": [
+                "verificar_calibracion", "revisar_bateria", "encender_instrumento", "verificar_fondo",
+                "monitorear_saturación", "velocidad_constante",
+                "apagar_equipo", "registrar_bitacora"
+            ]
+        };
+
+        // CONTROL DE VARIABLES DE ESTADO
+        let modoActivo = "busqueda";
+        let scoreOPR = 0;
+        let tarjetaArrastrada = null;
+
+        // ELEMENTOS DOM PRINCIPALES
+        const uiPoolOrigen = document.getElementById('pool-origen-tarjetas');
+        const uiTimelineDestino = document.getElementById('destino-timeline-flujo');
+        const uiBtnVerificar = document.getElementById('btn-trigger-verificacion');
+        const uiConsola = document.getElementById('consola-tecnica');
+        const uiConsolaMensaje = document.getElementById('txt-consola-mensaje');
+        const uiConsolaErrores = document.getElementById('contenedor-desglose-errores');
+        const uiBarraRelleno = document.getElementById('visual-barra-relleno');
+        const uiTxtPct = document.getElementById('txt-pct-progreso');
+        const uiLblPuntos = document.getElementById('lbl-puntos');
+        const uiChkAvanzado = document.getElementById('chk-modo-avanzado');
+
+        // ==========================================================================
+        // COMPONENTE DE RENDERIZADO DINÁMICO Y BARRA DE TARJETAS
+        // ==========================================================================
+        
+        // Mezclador aleatorio (Algoritmo Fisher-Yates) para desordenar las tarjetas
+        function desordenarLista(lista) {
+            for (let i = lista.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [lista[i], lista[j]] = [lista[j], lista[i]];
+            }
+            return lista;
+        }
+
+        function inicializarPoolTarjetasPorModo() {
+            uiPoolOrigen.innerHTML = "";
+            uiTimelineDestino.innerHTML = "";
+            restablecerConsolaYProgreso();
+
+            // Identificar los pasos requeridos para el modo operativo seleccionado
+            const llavesRequeridas = SECUENCIAS_CORRECTAS[modoActivo];
+            let llavesDesordenadas = desordenarLista([...llavesRequeridas]);
+
+            llavesDesordenadas.forEach(key => {
+                const datos = BANCO_PASOS[key];
+                const tarjeta = document.createElement('div');
+                tarjeta.className = "tarjeta-paso-gm";
+                tarjeta.draggable = true;
+                tarjeta.dataset.key = key;
+
+                // Formatear categorías del protocolo visual
+                let catTexto = "Pre-Op";
+                let catClass = "cat-pre";
+                if(datos.cat === "durante") { catTexto = "Operación"; catClass = "cat-durante"; }
+                if(datos.cat === "post") { catTexto = "Post-Op"; catClass = "cat-post"; }
+
+                tarjeta.innerHTML = `
+                    <span class="categoria-badge ${catClass}">${catTexto}</span>
+                    <div class="txt-desc-paso">${datos.icono} ${datos.texto}</div>
+                `;
+
+                // Inyectar controladores Drag & Drop nativos
+                asociarEventosDragAndDropTarjeta(tarjeta);
+
+                uiPoolOrigen.appendChild(tarjeta);
+            });
+        }
+
+        function restablecerConsolaYProgreso() {
+            uiBarraRelleno.style.width = "0%";
+            uiTxtPct.textContent = "0%";
+            uiConsola.className = "consola-feedback-negra";
+            uiConsolaMensaje.textContent = "Arrastre y ordene la secuencia de acciones metrológicas para el escenario operativo actual.";
+            uiConsolaErrores.innerHTML = "";
+            uiBtnVerificar.disabled = false;
+        }
+
+        // ==========================================================================
+        // MOTOR DRAG & DROP NATIVO (HTML5 DRAG API COMPLIANT)
+        // ==========================================================================
+        function asociarEventosDragAndDropTarjeta(card) {
+            card.addEventListener('dragstart', (e) => {
+                tarjetaArrastrada = card;
+                card.classList.add('dragging');
+                // Limpiar trazas cosméticas de evaluaciones previas al reordenar
+                document.querySelectorAll('.tarjeta-paso-gm').forEach(t => t.classList.remove('eval-ok', 'eval-fail'));
+            });
+
+            card.addEventListener('dragend', () => {
+                tarjetaArrastrada.classList.remove('dragging');
+                tarjetaArrastrada = null;
+                actualizarNumeracionTimeline();
+            });
+        }
+
+        function configurarContenedoresDrag() {
+            const contenedores = [uiPoolOrigen, uiTimelineDestino];
+
+            contenedores.forEach(contenedor => {
+                contenedor.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    if (contenedor === uiTimelineDestino) {
+                        contenedor.classList.add('dragover');
+                    }
+                    
+                    // Lógica avanzada de ordenamiento posicional según cursor del mouse
+                    const elementoSiguiente = obtenerElementoSiguienteInsertar(contenedor, e.clientY);
+                    if (elementoSiguiente == null) {
+                        contenedor.appendChild(tarjetaArrastrada);
+                    } else {
+                        contenedor.insertBefore(tarjetaArrastrada, elementoSiguiente);
+                    }
+                });
+
+                contenedor.addEventListener('dragleave', () => {
+                    contenedor.classList.remove('dragover');
+                });
+
+                contenedor.addEventListener('drop', () => {
+                    contenedor.classList.remove('dragover');
+                    actualizarNumeracionTimeline();
+                });
+            });
+        }
+
+        // Calcula la posición relativa del cursor para inserción suave en el flujo vertical
+        function obtenerElementoSiguienteInsertar(contenedor, yCursor) {
+            const elementosArrastrables = [...contenedor.querySelectorAll('.tarjeta-paso-gm:not(.dragging)')];
+
+            return elementosArrastrables.reduce((masCercano, hijo) => {
+                const cajaPosicion = hijo.getBoundingClientRect();
+                const desfaseOffset = yCursor - cajaPosicion.top - cajaPosicion.height / 2;
+                
+                if (desfaseOffset < 0 && desfaseOffset > masCercano.offset) {
+                    return { offset: desfaseOffset, element: hijo };
+                } else {
+                    return masCercano;
+                }
+            }, { offset: Number.NEGATIVE_INFINITY }).element;
+        }
+
+        function actualizarNumeracionTimeline() {
+            // Eliminar numeración de las tarjetas que regresaron al pool inicial
+            uiPoolOrigen.querySelectorAll('.tarjeta-paso-gm .indicador-orden-flujo').forEach(el => el.remove());
+
+            // Colocar números ordenados correlativos a las tarjetas posicionadas en el timeline de destino
+            const tarjetasDestino = uiTimelineDestino.querySelectorAll('.tarjeta-paso-gm');
+            tarjetasDestino.forEach((tarjeta, index) => {
+                let indicador = tarjeta.querySelector('.indicador-orden-flujo');
+                if (!indicador) {
+                    indicador = document.createElement('span');
+                    indicador.className = "indicador-orden-flujo";
+                    tarjeta.appendChild(indicador);
+                }
+                indicador.textContent = index + 1;
+            });
+        }
+
+        // ==========================================================================
+        // MOTOR DE VERIFICACIÓN PROCEDIMENTAL Y ANÁLISIS TÉCNICO OPR
+        // ==========================================================================
+        function verificarSecuenciaProtocolo() {
+            const tarjetasColocadas = [...uiTimelineDestino.querySelectorAll('.tarjeta-paso-gm')];
+            const secuenciaUsuario = tarjetasColocadas.map(t => t.dataset.key);
+            const secuenciaCorrecta = SECUENCIAS_CORRECTAS[modoActivo];
+
+            if (secuenciaUsuario.length === 0) {
+                uiConsola.className = "consola-feedback-negra error";
+                uiConsolaMensaje.textContent = "🚨 ERROR DE AUDITORÍA: El timeline operativo se encuentra vacío. Arrastre los módulos para su evaluación.";
+                return;
+            }
+
+            uiConsolaErrores.innerHTML = "";
+            let aciertos = 0;
+            let desgloseErroresHTML = "";
+
+            // Evaluación posicional indexada de dependencias operativas críticas
+            secuenciaCorrecta.forEach((llaveCorrecta, index) => {
+                const llaveUsuario = secuenciaUsuario[index];
+                const tarjetaEvaluada = tarjetasColocadas[index];
+
+                if (llaveUsuario === llaveCorrecta) {
+                    aciertos++;
+                    if(tarjetaEvaluada) tarjetaEvaluada.classList.add('eval-ok');
+                } else {
+                    if(tarjetaEvaluada) tarjetaEvaluada.classList.add('eval-fail');
+                    
+                    // Compilación didáctica de la desviación cometida
+                    const datosCorrectos = BANCO_PASOS[llaveCorrecta];
+                    let msgFisicoAdicional = uiChkAvanzado.checked ? `<br><small style="color:#A4B2C1;">💡 <strong>Fundamento Físico:</strong> ${datosCorrectos.descFisica}</small>` : "";
+                    
+                    desgloseErroresHTML += `
+                        <div class="item-glosario-error">
+                            <strong>Desviación en Paso ${index + 1}:</strong> Se requería reglamentariamente: <em>"${datosCorrectos.texto}"</em>.
+                            ${msgFisicoAdicional}
+                        </div>
+                    `;
+                }
+            });
+
+            // Si el usuario metió más tarjetas o alteró el volumen requerido
+            if (secuenciaUsuario.length > secuenciaCorrecta.length) {
+                desgloseErroresHTML += `
+                    <div class="item-glosario-error">
+                        <strong>Exceso de Acciones:</strong> Ha introducido pasos redundantes o duplicados fuera de la norma estandarizada para este modo de operación.
+                    </div>
+                `;
+            }
+
+            // CÁLCULO DE TELEMETRÍA DE PROGRESO Y PUNTUACIÓN NETAS
+            const pctConformidad = Math.round((aciertos / secuenciaCorrecta.length) * 100);
+            uiBarraRelleno.style.width = `${pctConformidad}%`;
+            uiTxtPct.textContent = `${pctConformidad}%`;
+
+            if (pctConformidad === 100) {
+                // --- SECUENCIA PERFECTA ---
+                uiConsola.className = "consola-feedback-negra success";
+                uiConsolaMensaje.innerHTML = "<strong>✔ CONFORMIDAD PROCEDIMENTAL ABSOLUTA:</strong> Secuencia validada con éxito. El orden seleccionado mitiga riesgos de contaminación cruzada y optimiza la sensibilidad instrumental del tubo Geiger.";
+                gestionarPuntuacion(200); // Otorgar bono
+            } else {
+                // --- ERRORES DETECTADOS ---
+                uiConsola.className = "consola-feedback-negra error";
+                uiConsolaMensaje.innerHTML = `<strong>❌ PROTOCOLO RECHAZADO (Conformidad: ${pctConformidad}%):</strong> Se han detectado desviaciones procedimentales críticas en el orden jerárquico. Revise las tarjetas señaladas en rojo.`;
+                uiConsolaErrores.innerHTML = desgloseErroresHTML;
+                
+                // Penalización por incumplimiento normativo de seguridad
+                gestionarPuntuacion(-40);
+            }
+        }
+
+        function gestionarPuntuacion(delta) {
+            scoreOPR += delta;
+            if (scoreOPR < 0) scoreOPR = 0;
+            
+            // Animación del contador digital
+            uiLblPuntos.textContent = String(scoreOPR).padStart(3, '0');
+        }
+
+        // ==========================================================================
+        // GESTIÓN DE CONFIGURACIÓN DE INTERRUPTORES (LISTENERS)
+        // ==========================================================================
+        function registrarManejadoresUI() {
+            // Manejador del selector de modos operativos
+            document.querySelectorAll('.btn-modo').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.btn-modo').forEach(b => b.classList.remove('activo'));
+                    btn.classList.add('activo');
+                    modoActivo = btn.dataset.modo;
+                    
+                    // Recargar el espacio de trabajo con la configuración del modo seleccionado
+                    inicializarPoolTarjetasPorModo();
+                });
+            });
+
+            // Disparador del botón verificador
+            uiBtnVerificar.addEventListener('click', verificarSecuenciaProtocolo);
+
+            // Refrescar análisis técnico de inmediato en caso de activar modo expandido analítico
+            uiChkAvanzado.addEventListener('change', () => {
+                if (uiTimelineDestino.querySelectorAll('.eval-fail, .eval-ok').length > 0) {
+                    verificarSecuenciaProtocolo();
+                }
+            });
+        }
+
+        // INICIALIZACIÓN GENERAL DEL SIMULADOR Forense
+        function ejecutarLaboratorioSecuencial() {
+            configurarContenedoresDrag();
+            registrarManejadoresUI();
+            inicializarPoolTarjetasPorModo();
+        }
+
+        document.addEventListener('DOMContentLoaded', ejecutarLaboratorioSecuencial);
+    </script>
+</body>
+</html>

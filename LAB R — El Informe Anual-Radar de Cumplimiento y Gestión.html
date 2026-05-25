@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LAB R — El Informe Anual: Radar de Cumplimiento y Gestión</title>
+    <style>
+        /* ==========================================================================
+           1. MANUAL DE ESTILO E IDENTIDAD VISUAL RADPROCT CORPORATIVO (BUSINESS STYLE)
+           ========================================================================== */
+        :root {
+            --bg-principal: #F6F4F1;
+            --rojo-radproct: #E63821;
+            --dorado-radproct: #E9BD2B;
+            --negro-tecnico: #292B2D;
+            --azul-gestion: #1A365D;
+            --verde-exito: #2E7D32;
+            --blanco: #FFFFFF;
+            --gris-borde: #DEDAD3;
+            --gris-fondo: #FAF9F7;
+            --transicion: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --sombra-suave: 0 4px 12px rgba(41, 43, 45, 0.04);
+            --sombra-elegante: 0 10px 25px rgba(41, 43, 45, 0.06);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Calibri', 'Segoe UI', sans-serif;
+            background-color: var(--bg-principal);
+            color: var(--negro-tecnico);
+            min-height: 100vh;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .contenedor-app {
+            max-width: 1440px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .top-brand {
+            color: var(--rojo-radproct);
+            font-size: 0.85rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: -14px;
+            align-self: flex-start;
+        }
+
+        .encabezado-principal {
+            background-color: var(--blanco);
+            border-radius: 12px;
+            padding: 24px 30px;
+            box-shadow: var(--sombra-suave);
+            border-left: 6px solid var(--azul-gestion);
+            border-bottom: 2px solid var(--rojo-radproct);
+        }
+
+        .encabezado-principal h1 { font-size: 1.65rem; font-weight: 700; text-transform: uppercase; color: var(--azul-gestion); }
+        .encabezado-principal h2 { font-size: 0.95rem; font-weight: 600; color: #555; text-transform: uppercase; margin-top: 2px; }
+
+        /* Malla de Indicadores Clave de Volumen Mensual */
+        .malla-kpis-volumen {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+        @media (max-width: 768px) { .malla-kpis-volumen { grid-template-columns: 1fr; } }
+
+        .card-kpi {
+            background: white;
+            border-radius: 8px;
+            padding: 16px;
+            border: 1px solid var(--gris-borde);
+            box-shadow: var(--sombra-suave);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .card-kpi h4 { font-size: 0.75rem; text-transform: uppercase; color: #666; font-weight: bold; }
+        .card-kpi .valor { font-size: 1.65rem; font-weight: bold; color: var(--azul-gestion); font-family: monospace; }
+        .card-kpi .subtexto { font-size: 0.78rem; color: #444; }
+
+        /* Malla Dashboard Central Workspace */
+        .malla-dashboard {
+            display: grid;
+            grid-template-columns: 1.1fr 1fr;
+            gap: 24px;
+        }
+        @media (max-width: 1100px) { .malla-dashboard { grid-template-columns: 1fr; } }
+
+        .modulo-card {
+            background-color: var(--blanco);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: var(--sombra-elegante);
+            border: 1px solid var(--gris-borde);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .modulo-card.colspan-2 { grid-column: 1 / -1; }
+
+        .titulo-modulo {
+            font-size: 1.05rem;
+            text-transform: uppercase;
+            font-weight: bold;
+            letter-spacing: 0.3px;
+            border-bottom: 2px solid var(--bg-principal);
+            padding-bottom: 8px;
+            color: var(--azul-gestion);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Matrices de Control e Indicadores Reactivos */
+        .contenedor-pestanas { display: flex; gap: 8px; margin-bottom: 4px; }
+        .btn-pestana {
+            background: var(--bg-principal);
+            border: 1px solid var(--gris-borde);
+            padding: 6px 14px;
+            font-size: 0.82rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: var(--transicion);
+        }
+        .btn-pestana.activo { background: var(--azul-gestion); color: white; border-color: var(--azul-gestion); }
+
+        .tabla-datos-gestion {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        .tabla-datos-gestion th, .tabla-datos-gestion td { padding: 8px 10px; border-bottom: 1px solid var(--gris-borde); text-align: left; }
+        .tabla-datos-gestion th { background: var(--bg-principal); font-weight: bold; text-transform: uppercase; font-size: 0.72rem; }
+        
+        .barra-progreso-contenedor { background: #E0E0E0; border-radius: 4px; height: 8px; width: 80px; display: inline-block; overflow: hidden; vertical-align: middle; margin-right: 6px;}
+        .barra-progreso-llenado { height: 100%; border-radius: 4px; }
+
+        /* Contenedor de la Simulación Presupuestaria */
+        .caja-variante-presupuesto {
+            background-color: rgba(230, 56, 33, 0.04);
+            border: 1px dashed var(--rojo-radproct);
+            padding: 16px;
+            border-radius: 8px;
+            font-size: 0.88rem;
+        }
+
+        /* Consola de Feedback Interactivo */
+        .consola-directiva {
+            background-color: #1A1C1E;
+            color: #C4C7CC;
+            border-radius: 6px;
+            padding: 16px;
+            font-family: monospace;
+            font-size: 0.85rem;
+            line-height: 1.45;
+            border-left: 4px solid var(--rojo-radproct);
+        }
+
+        /* Bloque Formulario Entrada */
+        .bloque-formulario-entrada { display: flex; flex-direction: column; gap: 12px; }
+        .grupo-input {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            background: var(--gris-fondo);
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid var(--gris-borde);
+        }
+        .grupo-input label { font-size: 0.78rem; font-weight: bold; text-transform: uppercase; color: #555; }
+        .grupo-input select, .grupo-input input, .grupo-input textarea {
+            padding: 8px; border: 1px solid var(--gris-borde); border-radius: 4px; font-family: inherit; font-size: 0.85rem; background: white;
+        }
+
+        .btn-accion-primario {
+            background-color: var(--azul-gestion);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: var(--transicion);
+            text-align: center;
+            box-shadow: 0 4px 10px rgba(26, 54, 93, 0.15);
+        }
+        .btn-accion-primario:hover { background-color: #0F233F; }
+
+        /* Acta Gerencial de Salida */
+        .seccion-reporte-oculto { display: none; }
+        .documento-acta-gerencial {
+            background-color: white;
+            border: 2px solid var(--azul-gestion);
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            position: relative;
+        }
+        .documento-acta-gerencial h3 { text-align: center; border-bottom: 2px solid var(--azul-gestion); padding-bottom: 8px; color: var(--azul-gestion); text-transform: uppercase; font-size: 1.2rem; }
+        
+        .malla-resumen-reporte {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; background: var(--gris-fondo); padding: 12px; border: 1px solid var(--gris-borde); font-size: 0.85rem;
+        }
+        .item-res-rep strong { display: block; font-size: 0.7rem; color: #666; text-transform: uppercase; }
+        .item-res-rep span { font-weight: bold; font-family: monospace; }
+
+        .cuadro-texto-gerencial {
+            border-left: 4px solid var(--rojo-radproct);
+            background-color: var(--bg-principal);
+            padding: 12px;
+            font-size: 0.88rem;
+            line-height: 1.4;
+            white-space: pre-line;
+        }
+
+        .pie-firmas { display: flex; justify-content: space-between; margin-top: 40px; font-size: 0.75rem; font-family: monospace; }
+        .linea-firma { border-top: 1px solid #000; width: 200px; text-align: center; padding-top: 4px; }
+
+        @media print {
+            body { background: white; padding: 0; }
+            .top-brand, .encabezado-principal, .malla-kpis-volumen, .malla-dashboard, .btn-accion-primario { display: none !important; }
+            .seccion-reporte-oculto { display: flex !important; width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="contenedor-app">
+        <span class="top-brand">Radproct | MANAGEMENT HUB</span>
+
+        <header class="encabezado-principal">
+            <h1>LAB R — El Informe Anual: Radar de Cumplimiento y Gestión</h1>
+            <h2>Traducción Pericial de Métricas Físicas de CC a Escenarios de Inversión Hospitalaria y Riesgo Poblacional</h2>
+        </header>
+
+        <section class="malla-kpis-volumen">
+            <div class="card-kpi">
+                <h4>Volumen Anual Convencional (RX)</h4>
+                <div class="valor" id="kpi-rx">14.400</div>
+                <div class="subtexto">Estudios basales de tamizaje y tórax</div>
+            </div>
+            <div class="card-kpi">
+                <h4>Volumen Anual Tomografía (TC)</h4>
+                <div class="valor" id="kpi-tc">3.360</div>
+                <div class="subtexto">Estudios de alta complejidad y urgencias</div>
+            </div>
+            <div class="card-kpi">
+                <h4>Volumen Anual Mamografía (MX)</h4>
+                <div class="valor" id="kpi-mx">2.400</div>
+                <div class="subtexto">Procedimientos críticos de tamizaje oncológico</div>
+            </div>
+        </section>
+
+        <div class="malla-dashboard">
+            
+            <div style="display:flex; flex-direction:column; gap:24px;">
+                
+                <section class="modulo-card">
+                    <div class="titulo-modulo">
+                        <span>Telemetría de Indicadores Físicos de CC</span>
+                        <div class="contenedor-pestanas">
+                            <button class="btn-pestana activo" id="tab-rx" onclick="cambiarPestanaModalidad('RX')">RX</button>
+                            <button class="btn-pestana" id="tab-tc" onclick="cambiarPestanaModalidad('TC')">TC</button>
+                            <button class="btn-pestana" id="tab-mx" onclick="cambiarPestanaModalidad('MX')">Mamo</button>
+                        </div>
+                    </div>
+
+                    <table class="tabla-datos-gestion" id="tabla-registros-telemetria">
+                        <thead>
+                            <tr>
+                                <th>Parámetro Físico</th>
+                                <th>Año Anterior</th>
+                                <th>Año Actual</th>
+                                <th>Variación Relativa</th>
+                                <th>Estatus Metrológico</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cuerpo-tabla-telemetria">
+                            </tbody>
+                    </table>
+                </section>
+
+                <section class="modulo-card">
+                    <div class="titulo-modulo">Interrogación de la Dirección Médica</div>
+                    <div class="consola-directiva" id="ui-consola-director">
+                        [Sistema en escucha] Seleccione los parámetros con mayor degradación para calcular el impacto real en pacientes antes de enviar la propuesta presupuestaria.
+                    </div>
+                </section>
+
+                <section class="modulo-card caja-variante-presupuesto">
+                    <h4 style="font-weight:bold; text-transform:uppercase; color:var(--rojo-radproct); font-size:0.8rem; margin-bottom:4px;">⚠️ Alerta de Comité Financiero Activada</h4>
+                    <p style="font-size:0.82rem; color:#333; line-height:1.35;">
+                        El presupuesto de inversiones para el próximo periodo se ha contraído. La gerencia general **únicamente autorizará la aprobación de un (1) proyecto de desembolso**. Debe realizar el análisis costo-beneficio para sustentar cuál intervención mitiga el mayor riesgo clínico por cada dólar invertido.
+                    </p>
+                </section>
+
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:24px;">
+                
+                <section class="modulo-card">
+                    <div class="titulo-modulo">Desarrollo del Plan y Matriz de Impacto</div>
+                    <div class="bloque-formulario-entrada">
+                        
+                        <div class="grupo-input">
+                            <label>Identificación del Deterioro Crítico Absoluto (Top 1)</label>
+                            <select id="input-top1-param" onchange="calcularImpactoPacientesDinamico()">
+                                <option value="">-- Seleccionar Parámetro Más Afectado --</option>
+                                <option value="RX-COL">RX Convencional: Colimación (Degradación -15% absoluta)</option>
+                                <option value="TC-CRAN">Tomografía (TC): CTDIvol cabeza (Degradación -12% absoluta)</option>
+                                <option value="MX-DGM">Mamografía: DGM - Dosis Glandular Media (Degradación -14% absoluta)</option>
+                            </select>
+                        </div>
+
+                        <div class="grupo-input" style="background-color:rgba(26, 54, 93, 0.03); border-color:#BAC7D5;">
+                            <label style="color:var(--azul-gestion);">Cálculo Automatizado de Exposición / Impacto Anual</label>
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+                                <span style="font-size:0.85rem; font-weight:600;">Estudios Anuales Fuera de Tolerancia:</span>
+                                <span id="lbl-pacientes-afectados" style="font-family:monospace; font-weight:bold; font-size:1.15rem; color:var(--rojo-radproct);">0</span>
+                            </div>
+                        </div>
+
+                        <div class="grupo-input">
+                            <label>Riesgo Clínico y Radiobiológico Traducido</label>
+                            <textarea id="input-top1-riesgo" rows="2" placeholder="Ej: Pérdida del tamizaje de microcalcificaciones tempranas por caída de detectores..."></textarea>
+                        </div>
+
+                        <div class="titulo-modulo" style="margin-top:10px; font-size:0.9rem;">Propuesta de Proyecto de Inversión Seleccionado (Variante Presupuesto)</div>
+
+                        <div class="grupo-input">
+                            <label>Proyecto de Inversión Tecnológica / Correctivo</label>
+                            <select id="input-inv-proyecto">
+                                <option value="">-- Seleccione la Acción de Desembolso Eficiente --</option>
+                                <option value="MX-REP">Reemplazo de matrices/tarjeta del detector plano de mamografía (Inversión Alta | Corrige DGM)</option>
+                                <option value="TC-SOFT">Actualización de software de reconstrucción iterativa y modulación mA (Inversión Media | Corrige CTDIvol)</option>
+                                <option value="RX-MEC">Mantenimiento mecánico mayor en servomotores y guías del colimador (Inversión Baja | Corrige Colimación)</option>
+                            </select>
+                        </div>
+
+                        <div class="grupo-input">
+                            <label>Justificación de Gestión Costo-Beneficio (Mensaje Dirección de 2 min)</label>
+                            <textarea id="input-discurso" rows="4" placeholder="Redacte el mensaje continuo dirigido al Director Médico... Sustente por qué eligió este proyecto bajo la restricción presupuestaria."></textarea>
+                        </div>
+
+                        <button class="btn-accion-primario" onclick="validarYCompilarInformeAnualRadar()">Aprobar Auditoría y Desplegar Acta Ejecutiva</button>
+
+                    </div>
+                </section>
+
+            </div>
+
+            <section class="modulo-card colspan-2 seccion-reporte-oculto" id="panel-acta-gerencial">
+                <div class="documento-acta-gerencial">
+                    <h3>ACTA DE JUNTA DIRECTIVA: DICTAMEN ANUAL QA/QC<br><span style="font-size:0.8rem; font-weight:normal; color:#444;">AUDITORÍA DE RIESGO DE EXPOSICIÓN ASISTENCIAL</span></h3>
+                    
+                    <div class="malla-resumen-reporte">
+                        <div class="item-res-rep"><strong>Indicador de Falla Mayor:</strong> <span id="acta-lbl-param">-</span></div>
+                        <div class="item-res-rep"><strong>Estudios Fuera de Norma/Año:</strong> <span id="acta-lbl-vol">-</span></div>
+                        <div class="item-res-rep"><strong>Proyecto Tecnológico Visado:</strong> <span id="acta-lbl-proyecto">-</span></div>
+                    </div>
+
+                    <div class="cuadro-texto-gerencial" id="acta-lbl-discurso">
+                        Cargando exposición gerencial...
+                    </div>
+
+                    <div class="pie-firmas">
+                        <div class="linea-firma">Asesor de Gestión de Calidad</div>
+                        <div class="linea-firma">Presidente del Comité de Inversiones</div>
+                    </div>
+
+                    <button class="btn-accion-primario" style="align-self:center; background-color:var(--negro-tecnico);" onclick="window.print()">Confirmar y Descargar Informe PDF</button>
+                </div>
+            </section>
+
+        </div>
+    </div>
+
+    <script>
+        // DATASET CRÍTICO DE ENTRADA DECLARADO EN EL ESCENARIO HOSPITALARIO
+        const TELEMETRIA_ANUAL = {
+            RX: [
+                {p: "kVp (Exactitud de Tensión)", ant: 96, act: 91, tol: "±5%"},
+                {p: "Rendimiento del Tubo", ant: 93, act: 88, tol: "±10%"},
+                {p: "Colimación y Coincidencia", ant: 89, act: 74, tol: "±2% DFP"},
+                {p: "Índice de Exposición (EI/DI)", ant: 90, act: 82, tol: "±1 dev"}
+            ],
+            TC: [
+                {p: "Número CT del Agua", ant: 95, act: 87, tol: "±4 UH"},
+                {p: "CTDIvol Cabeza (Dosimetría)", ant: 91, act: 79, tol: "NRD ≤60mGy"},
+                {p: "CTDIvol Abdomen (Dosimetría)", ant: 96, act: 94, tol: "NRD ≤25mGy"}
+            ],
+            MX: [
+                {p: "DGM (Dosis Glandular Media)", ant: 97, act: 83, tol: "≤2.0 mGy"},
+                {p: "kVp de Alta Precisión", ant: 97, act: 96, tol: "±5%"},
+                {p: "CDMAM (Resolución de Contraste)", ant: 95, act: 88, tol: "Esp. Mínima"}
+            ]
+        };
+
+        const VOLUMENES_MENSUALES = { RX: 1200, TC: 280, MX: 200 };
+        let modalidadActiva = "RX";
+
+        // DESPLIEGUE COMPONENTE TABLA RECEPTORA
+        function renderizarTablaModalidad(modalidad) {
+            const cuerpo = document.getElementById('cuerpo-tabla-telemetria');
+            cuerpo.innerHTML = "";
+            
+            TELEMETRIA_ANUAL[modalidad].forEach(d => {
+                const varAbsoluta = d.act - d.ant;
+                let colorProg = "var(--verde-exito)";
+                let estatus = "Estable";
+
+                if (d.act < 80) {
+                    colorProg = "var(--rojo-radproct)";
+                    estatus = "Falla Grave";
+                } else if (d.act < 90) {
+                    colorProg = "var(--dorado-radproct)";
+                    estatus = "Degradado";
+                }
+
+                const fila = document.createElement('tr');
+                fila.innerHTML = `
+                    <td><strong>${d.p}</strong></td>
+                    <td style="font-family:monospace;">${d.ant}%</td>
+                    <td style="font-family:monospace;">
+                        <div class="barra-progreso-contenedor">
+                            <div class="barra-progreso-llenado" style="width:${d.act}%; background-color:${colorProg};"></div>
+                        </div>
+                        ${d.act}%
+                    </td>
+                    <td style="font-family:monospace; font-weight:bold; color:${varAbsoluta < 0 ? 'var(--rojo-radproct)' : 'var(--verde-exito)'};">
+                        ${varAbsoluta > 0 ? '+' : ''}${varAbsoluta}%
+                    </td>
+                    <td><span style="font-weight:bold; color:${colorProg}; font-size:0.75rem; text-transform:uppercase;">${estatus}</span></td>
+                `;
+                cuerpo.appendChild(fila);
+            });
+        }
+
+        function cambiarPestanaModalidad(mod) {
+            modalidadActiva = mod;
+            document.getElementById('tab-rx').classList.remove('activo');
+            document.getElementById('tab-tc').classList.remove('activo');
+            document.getElementById('tab-mx').classList.remove('activo');
+            
+            if(mod === "RX") document.getElementById('tab-rx').classList.add('activo');
+            if(mod === "TC") document.getElementById('tab-tc').classList.add('activo');
+            if(mod === "MX") document.getElementById('tab-mx').classList.add('activo');
+
+            renderizarTablaModalidad(mod);
+        }
+
+        // ==========================================================================
+        // MOTOR DE CÁLCULO ASISTENCIAL DE PACIENTES EXUESTOS (METODOLOGÍA)
+        // ==========================================================================
+        window.calcularImpactoPacientesDinamico = function() {
+            const selectParam = document.getElementById('input-top1-param').value;
+            const uiPacientes = document.getElementById('lbl-pacientes-afectados');
+            const uiConsola = document.getElementById('ui-consola-director');
+            
+            if(!selectParam) {
+                uiPacientes.textContent = "0";
+                return;
+            }
+
+            let totalAnual = 0;
+            let tasaFalla = 0;
+
+            // Metodología de cálculo: Volumen mensual * 12 meses * % de estudios fuera de tolerancia (100 - % cumplimiento actual)
+            if (selectParam === "RX-COL") {
+                totalAnual = VOLUMENES_MENSUALES.RX * 12; // 14400
+                tasaFalla = (100 - 74) / 100; // 26% fuera de norma
+                uiConsola.innerHTML = `👨‍⚕️ <strong>Director Médico:</strong> "¿Me estás diciendo que en RX Convencional tenemos un desajuste del 26% en colimación? Explícame el riesgo clínico y operativo de esto antes de pedir dinero para repararlo."`;
+            } else if (selectParam === "TC-CRAN") {
+                totalAnual = VOLUMENES_MENSUALES.TC * 12; // 3360
+                tasaFalla = (100 - 79) / 100; // 21% fuera de norma
+                uiConsola.innerHTML = `👨‍⚕️ <strong>Director Médico:</strong> "Un 21% de fallas en el indicador dosimétrico de cráneo es alarmante. El tomógrafo absorbe toda la consulta neurológica y de trauma. ¿Qué impacto legal y clínico corremos?"`;
+            } else if (selectParam === "MX-DGM") {
+                totalAnual = VOLUMENES_MENSUALES.MX * 12; // 2400
+                tasaFalla = (100 - 83) / 100; // 17% fuera de norma
+                uiConsola.innerHTML = `👨‍⚕️ <strong>Director Médico:</strong> "La Dosis Glandular Media (DGM) cayó al 83% de conformidad. En mamografía esto golpea directo al programa de prevención de cáncer de mama. Sustenta la urgencia frente al comité."`;
+            }
+
+            const pacientesAfectados = Math.round(totalAnual * tasaFalla);
+            uiPacientes.textContent = pacientesAfectados.toLocaleString('es-ES');
+        };
+
+        // ==========================================================================
+        // COMPILACIÓN Y SISTEMA EXPERTO JURÍDICO-GERENCIAL
+        // ==========================================================================
+        function validarYCompilarInformeAnualRadar() {
+            const param = document.getElementById('input-top1-param').value;
+            const riesgo = document.getElementById('input-top1-riesgo').value.trim();
+            const proyecto = document.getElementById('input-inv-proyecto').value;
+            const discurso = document.getElementById('input-discurso').value.trim();
+
+            if (!param || !riesgo || !proyecto || !discurso) {
+                alert("ERROR DE GESTIÓN: Debe diligenciar el diagnóstico crítico, el riesgo radiobiológico, el proyecto correctivo seleccionado y el discurso gerencial continuo antes de visar el acta.");
+                return;
+            }
+
+            // Validación cruzada de consistencia de la inversión (Física vs Economía)
+            if ((param === "RX-COL" && proyecto !== "RX-MEC") || 
+                (param === "TC-CRAN" && proyecto !== "TC-SOFT") || 
+                (param === "MX-DGM" && proyecto !== "MX-REP")) {
+                alert("INCOHERENCIA FINANCIERA: El proyecto de inversión tecnológica seleccionado no corrige la falla del parámetro crítico que identificó en el diagnóstico del servicio. Alinee los objetivos físicos con los financieros.");
+                return;
+            }
+
+            // Rellenar componentes del Acta de Junta Directiva
+            const dictamenParametros = {
+                "RX-COL": "RX Convencional - Colimación y Geometría del Haz",
+                "TC-CRAN": "TC - Dosimetría CTDIvol en Protocolo de Cráneo",
+                "MX-DGM": "Mamografía - Dosis Glandular Media (DGM)"
+            };
+
+            const dictamenProyectos = {
+                "RX-MEC": "Mantenimiento Mecánico de Colimador (Inversión Baja)",
+                "TC-SOFT": "Software Reconstrucción Iterativa (Inversión Media)",
+                "MX-REP": "Reemplazo de Tarjetas del Detector Plano (Inversión Alta)"
+            };
+
+            document.getElementById('acta-lbl-param').textContent = dictamenParametros[param];
+            document.getElementById('acta-lbl-vol').textContent = document.getElementById('lbl-pacientes-afectados').textContent;
+            document.getElementById('acta-lbl-proyecto').textContent = dictamenProyectos[proyecto];
+            
+            // Inyección del discurso ejecutivo continuo
+            document.getElementById('acta-lbl-discurso').innerHTML = `<strong>MEMORANDO DE SUSTENTACIÓN DIRECTIVA (COMITÉ DE GESTIÓN):</strong>\n\n${discurso}\n\n<em>*Riesgo clínico diagnosticado por el asesor:* ${riesgo}`;
+
+            // Exponer panel imprimible
+            const panelActa = document.getElementById('panel-acta-gerencial');
+            panelActa.style.display = "flex";
+            window.scrollTo({ top: panelActa.offsetTop - 20, behavior: 'smooth' });
+        }
+
+        // INICIALIZACIÓN
+        document.addEventListener('DOMContentLoaded', () => {
+            renderizarTablaModalidad("RX");
+        });
+    </script>
+</body>
+</html>

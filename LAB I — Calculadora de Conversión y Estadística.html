@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LAB I — Calculadora OPR de Conversión y Estadística</title>
+    <style>
+        /* ==========================================================================
+           1. ARQUITECTURA DE ESTILOS E IDENTIDAD VISUAL RADPROCT
+           ========================================================================== */
+        :root {
+            --bg-principal: #F6F4F1;
+            --rojo-radproct: #E63821;
+            --dorado-radproct: #E9BD2B;
+            --negro-tecnico: #292B2D;
+            --verde-validacion: #1B5E20;
+            --blanco: #FFFFFF;
+            --gris-borde: #DEDAD3;
+            --gris-fondo: #FAF9F7;
+            --transicion: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --sombra-suave: 0 4px 12px rgba(41, 43, 45, 0.04);
+            --sombra-elegante: 0 10px 25px rgba(41, 43, 45, 0.06);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Calibri', 'Segoe UI', sans-serif;
+            background-color: var(--bg-principal);
+            color: var(--negro-tecnico);
+            min-height: 100vh;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .contenedor-dashboard {
+            max-width: 1440px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .top-brand {
+            color: var(--rojo-radproct);
+            font-size: 0.85rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: -12px;
+        }
+
+        .encabezado-principal {
+            background-color: var(--blanco);
+            border-radius: 12px;
+            padding: 24px 30px;
+            box-shadow: var(--sombra-suave);
+            border-left: 6px solid var(--rojo-radproct);
+            border-bottom: 2px solid var(--dorado-radproct);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .encabezado-principal h1 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: -0.5px;
+        }
+
+        .encabezado-principal h2 {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 2px;
+        }
+
+        .btn-caso-ejemplo {
+            background-color: var(--negro-tecnico);
+            color: var(--blanco);
+            border: none;
+            padding: 10px 18px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: var(--transicion);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-caso-ejemplo:hover { background-color: #424548; transform: translateY(-1px); }
+
+        /* Malla General del Dashboard */
+        .malla-dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 1100px) { .malla-dashboard { grid-template-columns: 1fr; } }
+
+        .modulo-panel {
+            background-color: var(--blanco);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: var(--sombra-elegante);
+            border: 1px solid var(--gris-borde);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .titulo-modulo {
+            font-size: 1.15rem;
+            text-transform: uppercase;
+            font-weight: bold;
+            letter-spacing: 0.3px;
+            border-bottom: 2px solid var(--bg-principal);
+            padding-bottom: 8px;
+            color: var(--negro-tecnico);
+        }
+
+        /* Formularios y campos de entrada */
+        .malla-inputs-campos {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+        @media (max-width: 500px) { .malla-inputs-campos { grid-template-columns: 1fr; } }
+
+        .grupo-input {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .grupo-input label { font-size: 0.85rem; font-weight: bold; text-transform: uppercase; color: #555; }
+        .grupo-input input {
+            padding: 10px 12px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 6px;
+            border: 2px solid var(--gris-borde);
+            background-color: var(--bg-principal);
+            outline: none;
+            transition: var(--transicion);
+        }
+        .grupo-input input:focus {
+            border-color: var(--rojo-radproct);
+            background-color: var(--blanco);
+            box-shadow: 0 0 0 3px rgba(230, 56, 33, 0.08);
+        }
+        .desc-input { font-size: 0.78rem; color: #777; line-height: 1.2; }
+
+        /* ==========================================================================
+           2. FORMATO DE ECUACIONES Y DESGLOSES MATEMÁTICOS
+           ========================================================================== */
+        .caja-desglose-formula {
+            background-color: var(--gris-fondo);
+            border-radius: 8px;
+            padding: 14px;
+            border: 1px dashed var(--gris-borde);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .f-txt-estructura { font-family: 'Consolas', 'Courier New', monospace; font-size: 1.05rem; font-weight: bold; color: var(--negro-tecnico); text-align: center; }
+        .f-txt-sustitucion { font-family: 'Consolas', 'Courier New', monospace; font-size: 0.92rem; color: #555; text-align: center; }
+        .f-txt-resultado { font-family: 'Consolas', 'Courier New', monospace; font-size: 1.2rem; font-weight: bold; color: var(--rojo-radproct); text-align: center; border-top: 1px solid rgba(0,0,0,0.06); padding-top: 4px; margin-top: 4px; }
+        .interpretacion-fisica-txt { font-size: 0.85rem; line-height: 1.4; color: #4A4D52; }
+
+        .sub-malla-estadistica {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+        @media (max-width: 600px) { .sub-malla-estadistica { grid-template-columns: 1fr; } }
+
+        /* ==========================================================================
+           3. COMPONENTES VISUALES Y CORRECCIÓN kTP
+           ========================================================================== */
+        .tabla-tecnica-referencia {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.82rem;
+        }
+        .tabla-tecnica-referencia th, .tabla-tecnica-referencia td {
+            border: 1px solid var(--gris-borde);
+            padding: 6px 8px;
+            text-align: left;
+        }
+        .tabla-tecnica-referencia th { background-color: var(--bg-principal); font-weight: bold; text-transform: uppercase; }
+        .tabla-tecnica-referencia tr.destacado-bogota {
+            background-color: rgba(233, 189, 43, 0.12);
+            border: 2px solid var(--dorado-radproct);
+            font-weight: bold;
+            box-shadow: 0 0 8px rgba(233, 189, 43, 0.2);
+        }
+
+        /* Widgets Gráficos de barra */
+        .widget-barra-analitica {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-top: 4px;
+        }
+        .lbl-widget-barra { font-size: 0.78rem; font-weight: bold; text-transform: uppercase; color: #666; }
+        .barra-escala-base { background: #E4E1DC; height: 10px; border-radius: 5px; overflow: hidden; position: relative; }
+        .barra-escala-relleno { height: 100%; width: 0%; transition: width 0.4s ease-out; }
+        .barra-escala-relleno.rojo { background-color: var(--rojo-radproct); }
+        .barra-escala-relleno.dorado { background-color: var(--dorado-radproct); }
+        .barra-escala-relleno.verde { background-color: var(--verde-validacion); }
+
+        /* ==========================================================================
+           4. SEMÁFORO DE CALIDAD OPERACIONAL
+           ========================================================================== */
+        .panel-semaforo-calidad {
+            border-radius: 8px;
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            transition: var(--transicion);
+            border: 1px solid transparent;
+        }
+        .led-semaforo { width: 26px; height: 26px; border-radius: 50%; background-color: #DDD; transition: var(--transicion); flex-shrink: 0; }
+        .info-semaforo { display: flex; flex-direction: column; gap: 2px; }
+        .info-semaforo .titulo-estado { font-weight: bold; text-transform: uppercase; font-size: 0.95rem; }
+        .info-semaforo .desc-estado { font-size: 0.85rem; line-height: 1.3; }
+
+        .sem-rojo { background-color: rgba(230, 56, 33, 0.06); border-color: rgba(230, 56, 33, 0.15); }
+        .sem-rojo .led-semaforo { background-color: var(--rojo-radproct); box-shadow: 0 0 10px var(--rojo-radproct); }
+        .sem-rojo .titulo-estado { color: var(--rojo-radproct); }
+
+        .sem-dorado { background-color: rgba(233, 189, 43, 0.08); border-color: rgba(233, 189, 43, 0.2); }
+        .sem-dorado .led-semaforo { background-color: var(--dorado-radproct); box-shadow: 0 0 10px var(--dorado-radproct); }
+        .sem-dorado .titulo-estado { color: #A88103; }
+
+        .sem-verde { background-color: rgba(27, 94, 32, 0.06); border-color: rgba(27, 94, 32, 0.15); }
+        .sem-verde .led-semaforo { background-color: var(--verde-validacion); box-shadow: 0 0 10px var(--verde-validacion); }
+        .sem-verde .titulo-estado { color: var(--verde-validacion); }
+
+        /* ==========================================================================
+           5. FORMULARIO AUTOMÁTICO F-OPR-001
+           ========================================================================== */
+        .modulo-panel.colspan-completo { grid-column: 1 / -1; }
+        @media (max-width: 1100px) { .modulo-panel.colspan-completo { grid-column: auto; } }
+
+        .form-registro-hospitalario {
+            background-color: var(--blanco);
+            border: 2px solid var(--negro-tecnico);
+            border-radius: 6px;
+            padding: 24px;
+            font-family: 'Calibri', sans-serif;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            position: relative;
+        }
+        .form-registro-hospitalario h3 {
+            font-size: 1.2rem;
+            text-align: center;
+            border-bottom: 2px solid var(--negro-tecnico);
+            padding-bottom: 6px;
+            text-transform: uppercase;
+        }
+        .sub-head-form { display: flex; justify-content: space-between; font-size: 0.82rem; font-family: monospace; color: #555; }
+        
+        .malla-datos-form {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            background-color: var(--gris-fondo);
+            padding: 14px;
+            border-radius: 4px;
+            border: 1px solid var(--gris-borde);
+        }
+        @media (max-width: 900px) { .malla-datos-form { grid-template-columns: 1fr 1fr; } }
+        @media (max-width: 500px) { .malla-datos-form { grid-template-columns: 1fr; } }
+
+        .dato-form-item { font-size: 0.88rem; }
+        .dato-form-item strong { display: block; font-size: 0.75rem; text-transform: uppercase; color: #666; }
+        .dato-form-item span { font-family: monospace; font-weight: bold; }
+
+        .cuadro-conclusion-form {
+            border-left: 4px solid var(--negro-tecnico);
+            background-color: var(--bg-principal);
+            padding: 10px 14px;
+            font-size: 0.92rem;
+            font-weight: 600;
+        }
+        .pie-firmas-form {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            font-family: monospace;
+            font-size: 0.78rem;
+        }
+        .linea-firma { border-top: 1px solid #000; width: 200px; text-align: center; padding-top: 4px; }
+
+        /* Efectos visuales de carga */
+        @keyframes flashHighlight {
+            0% { background-color: rgba(233, 189, 43, 0.25); }
+            100% { background-color: var(--bg-principal); }
+        }
+        .animar-carga { animation: flashHighlight 0.8s ease-out; }
+    </style>
+</head>
+<body>
+
+    <div class="contenedor-dashboard">
+        <div class="top-brand">Radproct | SAFERAY FOR ALL</div>
+
+        <header class="encabezado-principal">
+            <div>
+                <h1>LAB I — Calculadora OPR de Conversión y Estadística</h1>
+                <h2>Conversión instrumental, análisis estadístico y corrección ambiental</h2>
+            </div>
+            <button class="btn-caso-ejemplo" id="btn-load-demo">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                Cargar Caso de Ejemplo
+            </button>
+        </header>
+
+        <div class="malla-dashboard">
+            
+            <div style="display:flex; flex-direction:column; gap:20px;">
+                
+                <section class="modulo-panel">
+                    <div class="titulo-modulo">1. Configuración de Entrada y Conversión Instrumental</div>
+                    
+                    <div class="malla-inputs-campos">
+                        <div class="grupo-input" id="g-total">
+                            <label for="in-total">Cuentas Totales (N_total)</label>
+                            <input type="number" id="in-total" min="1" value="1500">
+                            <div class="desc-input">Conteo bruto del detector (muestra + fondo).</div>
+                        </div>
+                        <div class="grupo-input" id="g-fondo">
+                            <label for="in-fondo">Cuentas de Fondo (N_fondo)</label>
+                            <input type="number" id="in-fondo" min="1" value="200">
+                            <div class="desc-input">Radiación ambiental natural registrada.</div>
+                        </div>
+                        <div class="grupo-input" id="g-tiempo">
+                            <label for="in-tiempo">Tiempo de Medición (min)</label>
+                            <input type="number" id="in-tiempo" min="0.01" step="any" value="5">
+                            <div class="desc-input">Ventana de integración temporal del ensayo.</div>
+                        </div>
+                        <div class="grupo-input" id="g-factor">
+                            <label for="in-factor">Factor Certificado (μSv/h por CPS)</label>
+                            <input type="number" id="in-factor" min="0.0001" step="any" value="0.05">
+                            <div class="desc-input">Factor de calibración del tubo Geiger.</div>
+                        </div>
+                    </div>
+
+                    <div class="caja-desglose-formula">
+                        <div class="f-txt-estructura">Señal Neta = N_total - N_fondo</div>
+                        <div class="f-txt-sustitucion" id="f1-sust-neta">-</div>
+                        <div class="f-txt-resultado" id="f1-res-neta">- cuentas netas</div>
+                        <p class="interpretacion-fisica-txt"><strong>Significado Físico:</strong> Elimina el ruido cósmico e instrumental de fondo para aislar la tasa de eventos puramente atribuible a la fuente de radiación ionizante.</p>
+                    </div>
+
+                    <div class="caja-desglose-formula">
+                        <div class="f-txt-estructura">CPS = Señal Neta / Tiempo (seg)</div>
+                        <div class="f-txt-sustitucion" id="f1-sust-cps">-</div>
+                        <div class="f-txt-resultado" id="f1-res-cps">- CPS</div>
+                        <p class="interpretacion-fisica-txt"><strong>Frecuencia Temporal:</strong> Convierte las cuentas totales discretas en una unidad de frecuencia (Cuentas Por Segundo), normalizando la tasa de emisión.</p>
+                    </div>
+
+                    <div class="caja-desglose-formula">
+                        <div class="f-txt-estructura">Tasa de Dosis Básica = CPS × Factor</div>
+                        <div class="f-txt-sustitucion" id="f1-sust-dosis">-</div>
+                        <div class="f-txt-resultado" id="f1-res-dosis">- μSv/h</div>
+                    </div>
+                </section>
+
+                <section class="modulo-panel">
+                    <div class="titulo-modulo">3. Módulo de Corrección Atmosférica kTP</div>
+                    <p class="interpretacion-fisica-txt" style="margin-top:-8px;">Para cámaras de ionización abiertas a la atmósfera, los cambios en la densidad del aire alteran la masa del gas sensible. Se aplica el factor de corrección de temperatura y presión normalizado a 20°C y 101.3 kPa.</p>
+
+                    <div class="malla-inputs-campos">
+                        <div class="grupo-input" id="g-temp">
+                            <label for="in-temp">Temperatura T (°C)</label>
+                            <input type="number" id="in-temp" value="15" step="any">
+                        </div>
+                        <div class="grupo-input" id="g-presion">
+                            <label for="in-presion">Presión Atmosférica P (kPa)</label>
+                            <input type="number" id="in-presion" value="75.2" step="any">
+                        </div>
+                    </div>
+
+                    <div class="caja-desglose-formula">
+                        <div class="f-txt-estructura">kTP = ((273.15 + T) / 293.15) × (101.3 / P)</div>
+                        <div class="f-txt-sustitucion" id="f3-sust-ktp">-</div>
+                        <div class="f-txt-resultado" id="f3-res-ktp">kTP = -</div>
+                    </div>
+
+                    <table class="tabla-tecnica-referencia">
+                        <thead>
+                            <tr>
+                                <th>Ciudad (Colombia)</th>
+                                <th>Altitud (m)</th>
+                                <th>P Típica (kPa)</th>
+                                <th>T Media (°C)</th>
+                                <th>kTP Estimado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Barranquilla</td>
+                                <td>18</td>
+                                <td>101.1</td>
+                                <td>28.0</td>
+                                <td>1.029</td>
+                            </tr>
+                            <tr>
+                                <td>Medellín</td>
+                                <td>1495</td>
+                                <td>85.3</td>
+                                <td>22.5</td>
+                                <td>1.201</td>
+                            </tr>
+                            <tr class="destacado-bogota" id="fila-bogota">
+                                <td>Bogotá D.C.</td>
+                                <td>2625</td>
+                                <td>75.0</td>
+                                <td>14.0</td>
+                                <td>1.323 ★</td>
+                            </tr>
+                            <tr>
+                                <td>Manizales</td>
+                                <td>2160</td>
+                                <td>79.2</td>
+                                <td>17.0</td>
+                                <td>1.266</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="widget-barra-analitica">
+                        <div class="lbl-widget-barra">Desviación del Factor kTP Atmosférico</div>
+                        <div class="barra-escala-base">
+                            <div class="barra-escala-relleno dorado" id="w-bar-ktp"></div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:20px;">
+                
+                <section class="modulo-panel">
+                    <div class="titulo-modulo">2. Análisis Estadístico de Conteo (Física de Poisson)</div>
+                    
+                    <div class="sub-malla-estadistica">
+                        <div class="caja-desglose-formula">
+                            <div style="font-size: 0.8rem; font-weight: bold; text-transform: uppercase; color: #666;">Incertidumbre Absoluta (σ)</div>
+                            <div class="f-txt-estructura">σ = √(N_total + N_fondo)</div>
+                            <div class="f-txt-sustitucion" id="f2-sust-sigma">-</div>
+                            <div class="f-txt-resultado" id="f2-res-sigma">- c</div>
+                            <div class="widget-barra-analitica">
+                                <div class="barra-escala-base"><div class="barra-escala-relleno rojo" id="w-bar-sigma"></div></div>
+                            </div>
+                        </div>
+
+                        <div class="caja-desglose-formula">
+                            <div style="font-size: 0.8rem; font-weight: bold; text-transform: uppercase; color: #666;">Incertidumbre Relativa (%)</div>
+                            <div class="f-txt-estructura">% e = (σ / Señal) × 100</div>
+                            <div class="f-txt-sustitucion" id="f2-sust-rel">-</div>
+                            <div class="f-txt-resultado" id="f2-res-rel">- %</div>
+                            <div class="widget-barra-analitica">
+                                <div class="barra-escala-base"><div class="barra-escala-relleno rojo" id="w-bar-rel"></div></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="sub-malla-estadistica">
+                        <div class="caja-desglose-formula">
+                            <div style="font-size: 0.8rem; font-weight: bold; text-transform: uppercase; color: #666;">Relación Señal-Ruido (SNR)</div>
+                            <div class="f-txt-estructura">SNR = Señal / √N_fondo</div>
+                            <div class="f-txt-sustitucion" id="f2-sust-snr">-</div>
+                            <div class="f-txt-resultado" id="f2-res-snr">-</div>
+                            <div class="widget-barra-analitica">
+                                <div class="barra-escala-base"><div class="barra-escala-relleno verde" id="w-bar-snr"></div></div>
+                            </div>
+                        </div>
+
+                        <div class="caja-desglose-formula">
+                            <div style="font-size: 0.8rem; font-weight: bold; text-transform: uppercase; color: #666;">Límite Currie (MDA)</div>
+                            <div class="f-txt-estructura">MDA = 4.65×√N_f + 2.71</div>
+                            <div class="f-txt-sustitucion" id="f2-sust-mda">-</div>
+                            <div class="f-txt-resultado" id="f2-res-mda">- c</div>
+                            <div class="widget-barra-analitica">
+                                <div class="barra-escala-base"><div class="barra-escala-relleno dorado" id="w-bar-mda"></div></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="modulo-panel">
+                    <div class="titulo-modulo">4. Filtro de Validación y Dictamen OPR</div>
+                    
+                    <div class="panel-semaforo-calidad sem-rojo" id="visual-semaforo">
+                        <div class="led-semaforo"></div>
+                        <div class="info-semaforo">
+                            <div class="titulo-estado" id="sem-txt-titulo">Cargando Análisis...</div>
+                            <div class="desc-estado" id="sem-txt-desc">-</div>
+                        </div>
+                    </div>
+                    
+                    <p class="interpretacion-fisica-txt" id="txt-pedagogico-critica">
+                        El Oficial de Protección Radiológica debe verificar los umbrales estocásticos de Rose para el procesamiento analítico. Las lecturas en la zona gris (3 a 10 SNR) representan detecciones marginales aceptables únicamente para tamizajes superficiales rápidos, pero inválidas para liberaciones regulatorias formales de áreas.
+                    </p>
+                </section>
+
+            </div>
+
+            <section class="modulo-panel colspan-completo">
+                <div class="titulo-modulo">5. Registro Oficial de Medición Radiológica (F-OPR-001)</div>
+                
+                <div class="form-registro-hospitalario">
+                    <h3>Formato F-OPR-001: Registro de Vigilancia Radiológica</h3>
+                    <div class="sub-head-form">
+                        <div>SISTEMA AUTORIZADO RADPROCT QA</div>
+                        <div>Fecha/Hora: <span id="f-txt-fecha">-</span></div>
+                    </div>
+
+                    <div class="malla-datos-form">
+                        <div class="dato-form-item"><strong>Inspector Operador:</strong> <span style="font-family:sans-serif;">Oficial OPR de Turno</span></div>
+                        <div class="dato-form-item"><strong>Cuentas Totales / Fondo:</strong> <span id="f-dat-cuentas">- / - c</span></div>
+                        <div class="dato-form-item"><strong>Señal Neta Unidades:</strong> <span id="f-dat-neta">- c</span></div>
+                        <div class="dato-form-item"><strong>Desviación Absoluta (σ):</strong> <span id="f-dat-sigma">- c</span></div>
+                        <div class="dato-form-item"><strong>Incertidumbre Relativa:</strong> <span id="f-dat-rel">- %</span></div>
+                        <div class="dato-form-item"><strong>Relación Señal-Ruido:</strong> <span id="f-dat-snr">-</span></div>
+                        <div class="dato-form-item"><strong>Umbral Mínimo Currie:</strong> <span id="f-dat-mda">- c</span></div>
+                        <div class="dato-form-item"><strong>Tasa Equivalente Dosis:</strong> <span id="f-dat-dosis" style="color:var(--rojo-radproct); font-weight:900;">- μSv/h</span></div>
+                    </div>
+
+                    <div class="dato-form-item" style="margin-top:2px;">
+                        <strong>Factor Atmosférico Aplicado:</strong> kTP de corrección de densidad: <span id="f-dat-ktp">-</span>
+                    </div>
+
+                    <div class="cuadro-conclusion-form">
+                        <strong>Dictamen y Conclusión Operacional:</strong>
+                        <span id="f-dat-conclusion">Esperando procesamiento de datos básicos...</span>
+                    </div>
+
+                    <div class="pie-firmas-form">
+                        <div class="linea-firma">Firma Digital del OPR Encargado</div>
+                        <div class="linea-firma" style="border-top:1px dashed #777;">Sello de Consecutivo Regulatorio</div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </div>
+
+    <script>
+        // ELEMENTOS DEL DOM - CAPTURA DE INPUTS
+        const uiTotal = document.getElementById('in-total');
+        const uiFondo = document.getElementById('in-fondo');
+        const uiTiempo = document.getElementById('in-tiempo');
+        const uiFactor = document.getElementById('in-factor');
+        const uiTemp = document.getElementById('in-temp');
+        const uiPresion = document.getElementById('in-presion');
+        const btnDemo = document.getElementById('btn-load-demo');
+
+        // Referencias de desgloses - Módulo 1
+        const f1SustNeta = document.getElementById('f1-sust-neta');
+        const f1ResNeta = document.getElementById('f1-res-neta');
+        const f1SustCps = document.getElementById('f1-sust-cps');
+        const f1ResCps = document.getElementById('f1-res-cps');
+        const f1SustDosis = document.getElementById('f1-sust-dosis');
+        const f1ResDosis = document.getElementById('f1-res-dosis');
+
+        // Referencias de desgloses - Módulo 2
+        const f2SustSigma = document.getElementById('f2-sust-sigma');
+        const f2ResSigma = document.getElementById('f2-res-sigma');
+        const f2SustRel = document.getElementById('f2-sust-rel');
+        const f2ResRel = document.getElementById('f2-res-rel');
+        const f2SustSnr = document.getElementById('f2-sust-snr');
+        const f2ResSnr = document.getElementById('f2-res-snr');
+        const f2SustMda = document.getElementById('f2-sust-mda');
+        const f2ResMda = document.getElementById('f2-res-mda');
+
+        // Referencias de desgloses - Módulo 3
+        const f3SustKtp = document.getElementById('f3-sust-ktp');
+        const f3ResKtp = document.getElementById('f3-res-ktp');
+
+        // Componentes de validación y Semáforo
+        const visualSemaforo = document.getElementById('visual-semaforo');
+        const semTxtTitulo = document.getElementById('sem-txt-titulo');
+        const semTxtDesc = document.getElementById('sem-txt-desc');
+        const txtPedagogicoCritica = document.getElementById('txt-pedagogico-critica');
+
+        // Componentes del Reporte F-OPR-001
+        const fTxtFecha = document.getElementById('f-txt-fecha');
+        const fDatCuentas = document.getElementById('f-dat-cuentas');
+        const fDatNeta = document.getElementById('f-dat-neta');
+        const fDatSigma = document.getElementById('f-dat-sigma');
+        const fDatRel = document.getElementById('f-dat-rel');
+        const fDatSnr = document.getElementById('f-dat-snr');
+        const fDatMda = document.getElementById('f-dat-mda');
+        const fDatDosis = document.getElementById('f-dat-dosis');
+        const fDatKtp = document.getElementById('f-dat-ktp');
+        const fDatConclusion = document.getElementById('f-dat-conclusion');
+
+        // Widgets gráficos de barra
+        const wBarKtp = document.getElementById('w-bar-ktp');
+        const wBarSigma = document.getElementById('w-bar-sigma');
+        const wBarRel = document.getElementById('w-bar-rel');
+        const wBarSnr = document.getElementById('w-bar-snr');
+        const wBarMda = document.getElementById('w-bar-mda');
+
+        // ==========================================================================
+        // CONFIGURACIÓN DEL MODELO DE LOGICA MATEMÁTICA REUTILIZABLE
+        // ==========================================================================
+        const CalculadorCoreRadiologico = {
+            ejecutarAnalisis: function(nTotal, nFondo, tiempo, factor, temp, presion) {
+                const senalNeta = nTotal - nFondo;
+                const tiempoSegundos = tiempo * 60;
+                const cps = senalNeta > 0 ? senalNeta / tiempoSegundos : 0;
+                
+                // Aplicación de la corrección kTP
+                const ktp = ((273.15 + temp) / 293.15) * (101.3 / presion);
+                const dosisMuSvH = cps * factor * ktp;
+
+                // Ecuaciones de Poisson
+                const sigma = Math.sqrt(nTotal + nFondo);
+                const incertidumbreRelativa = senalNeta > 0 ? (sigma / senalNeta) * 100 : Infinity;
+                const snr = nFondo > 0 ? senalNeta / Math.sqrt(nFondo) : 0;
+                const mda = 4.65 * Math.sqrt(nFondo) + 2.71;
+
+                return { senalNeta, cps, ktp, dosisMuSvH, sigma, incertidumbreRelativa, snr, mda };
+            }
+        };
+
+        // GESTIÓN DE VALIDACIONES ROBUSTAS DE LOS INPUTS
+        function validarCamposDashboard() {
+            let esValido = true;
+            const camposEnteros = [
+                { el: uiTotal, p: 'g-total' },
+                { el: uiFondo, p: 'g-fondo' }
+            ];
+            
+            camposEnteros.forEach(item => {
+                const val = parseFloat(item.el.value);
+                if (isNaN(val) || val < 0 || !Number.isInteger(val)) {
+                    document.getElementById(item.p).style.borderColor = "var(--rojo-radproct)";
+                    esValido = false;
+                } else {
+                    document.getElementById(item.p).style.borderColor = "";
+                }
+            });
+
+            // Validar flotantes positivos
+            if (isNaN(parseFloat(uiTiempo.value)) || parseFloat(uiTiempo.value) <= 0) esValido = false;
+            if (isNaN(parseFloat(uiFactor.value)) || parseFloat(uiFactor.value) <= 0) esValido = false;
+            if (isNaN(parseFloat(uiPresion.value)) || parseFloat(uiPresion.value) <= 0) esValido = false;
+
+            return esValido;
+        }
+
+        // ==========================================================================
+        // MOTOR PRINCIPAL DE PROCESAMIENTO Y ACTUALIZACIÓN VISUAL
+        // ==========================================================================
+        function procesarCalculosOpr() {
+            if (!validarCamposDashboard()) {
+                frenarPantallaPorErrorDato();
+                return;
+            }
+
+            const nTotal = parseInt(uiTotal.value);
+            const nFondo = parseInt(uiFondo.value);
+            const tiempo = parseFloat(uiTiempo.value);
+            const factor = parseFloat(uiFactor.value);
+            const temp = parseFloat(uiTemp.value);
+            const presion = parseFloat(uiPresion.value);
+
+            // Ejecutar cálculos físicos
+            const r = CalculadorCoreRadiologico.ejecutarAnalisis(nTotal, nFondo, tiempo, factor, temp, presion);
+
+            // 1. Renderizar módulo de conversión instrumental
+            f1SustNeta.textContent = `Señal = ${nTotal} - ${nFondo}`;
+            f1ResNeta.textContent = `${r.senalNeta.toLocaleString('es-ES')} cuentas netas`;
+
+            f1SustCps.textContent = `CPS = ${r.senalNeta} / (${tiempo} min × 60 seg)`;
+            f1ResCps.textContent = `${r.cps.toFixed(3)} CPS`;
+
+            f1SustDosis.textContent = `μSv/h = ${r.cps.toFixed(3)} CPS × ${factor} × ${r.ktp.toFixed(3)} (kTP)`;
+            f1ResDosis.textContent = `${r.dosisMuSvH.toFixed(4)} μSv/h`;
+
+            // 2. Renderizar módulo estadística de Poisson
+            f2SustSigma.textContent = `σ = √(${nTotal} + ${nFondo})`;
+            f2ResSigma.textContent = `± ${r.sigma.toFixed(1)} cuentas`;
+
+            if (r.senalNeta <= 0) {
+                f2SustRel.textContent = "Indeterminado (Señal ≤ 0)";
+                f2ResRel.textContent = "Indeterminado";
+                f2SustSnr.textContent = `SNR = ${r.senalNeta} / √${nFondo}`;
+                f2ResSnr.textContent = "0.00";
+            } else {
+                f2SustRel.textContent = `% e = (${r.sigma.toFixed(1)} / ${r.senalNeta}) × 100`;
+                f2ResRel.textContent = `${r.incertidumbreRelativa.toFixed(2)} %`;
+                f2SustSnr.textContent = `SNR = ${r.senalNeta} / √${nFondo} = ${r.senalNeta} / ${Math.sqrt(nFondo).toFixed(1)}`;
+                f2ResSnr.textContent = `${r.snr.toFixed(2)}`;
+            }
+
+            f2SustMda.textContent = `MDA = 4.65 × √${nFondo} + 2.71`;
+            f2ResMda.textContent = `${r.mda.toFixed(1)} cuentas netas`;
+
+            // 3. Renderizar módulo de corrección kTP
+            f3SustKtp.textContent = `kTP = ((273.15 + ${temp}) / 293.15) × (101.3 / ${presion})`;
+            f3ResKtp.textContent = `Factor kTP = ${r.ktp.toFixed(3)}`;
+
+            // Resaltar fila de Bogotá dinámicamente si los inputs coinciden con valores de altitud
+            const filaBogota = document.getElementById('fila-bogota');
+            if (presion >= 73 && presion <= 76 && temp >= 10 && temp <= 16) {
+                filaBogota.className = "destacado-bogota";
+            } else {
+                filaBogota.className = "";
+            }
+
+            // 4. LÓGICA E INTERPRETACIÓN DEL SEMÁFORO DE CALIDAD OPERACIONAL
+            visualSemaforo.className = "panel-semaforo-calidad";
+
+            if (r.snr < 3) {
+                visualSemaforo.classList.add('sem-rojo');
+                semTxtTitulo.textContent = "Señal estadísticamente dudosa (Rechazar)";
+                semTxtDesc.textContent = `SNR de ${r.snr.toFixed(2)} inferior al límite mínimo de detección física.`;
+                txtPedagogicoCritica.innerHTML = "<strong>CRITERIO OPR DE RECHAZO:</strong> Las cuentas netas registradas están totalmente absorbidas por las fluctuaciones aleatorias del fondo de área. No es posible confirmar la presencia de actividad radiactiva por encima del 95% de confianza analítica. Incrementor el tiempo de conteo es obligatorio.";
+                fDatConclusion.textContent = "RESULTADO NO CONCLUYENTE: Señal oculta en el ruido de fondo ambiental.";
+                fDatConclusion.parentElement.style.borderLeftColor = "var(--rojo-radproct)";
+            } 
+            else if (r.snr >= 3 && r.snr <= 10) {
+                visualSemaforo.classList.add('sem-dorado');
+                semTxtTitulo.textContent = "Señal detectable pero marginal (Zona Gris)";
+                semTxtDesc.textContent = `SNR de ${r.snr.toFixed(2)} en la franja transitoria de incertidumbre elevada.`;
+                txtPedagogicoCritica.innerHTML = "<strong>CRITERIO OPERACIONAL DE ATENCIÓN:</strong> El detector discrimina impulsos netos que superan el MDA de Currie, asegurando que hay material radiactivo en la instalación. Sin embargo, el error relativo porcentual es alto, lo que debilita la exactitud para dosimetría legal de blindajes.";
+                fDatConclusion.textContent = "MEDICIÓN MARGINAL: Aceptable únicamente para tamizajes rápidos de control de contaminación superficial.";
+                fDatConclusion.parentElement.style.borderLeftColor = "var(--dorado-radproct)";
+            } 
+            else {
+                visualSemaforo.classList.add('sem-verde');
+                semTxtTitulo.textContent = "Medición estadísticamente confiable (Aprobado)";
+                semTxtDesc.textContent = `SNR de ${r.snr.toFixed(2)} óptima. Cumple con los estándares de metrología internacional.`;
+                txtPedagogicoCritica.innerHTML = "<strong>CONFORMIDAD METROLÓGICA COMPLETA:</strong> Relación señal-ruido robusta. La influencia de la dispersión de Poisson es despreciable frente a la magnitud del conteo neta. Los valores de tasa de dosis calculados son científicamente reproducibles para la bitácora legal.";
+                fDatConclusion.textContent = "RESULTADO ESTADÍSTICAMENTE VÁLIDO: Conforme para auditorías de licenciamiento regulatorio.";
+                fDatConclusion.parentElement.style.borderLeftColor = "var(--verde-validacion)";
+            }
+
+            // 5. Autocompletar Formato F-OPR-001
+            fTxtFecha.textContent = new Date().toLocaleString('es-ES');
+            fDatCuentas.textContent = `${nTotal.toLocaleString('es-ES')} / ${nFondo.toLocaleString('es-ES')} c`;
+            fDatNeta.textContent = `${r.senalNeta.toLocaleString('es-ES')} c`;
+            fDatSigma.textContent = `± ${r.sigma.toFixed(1)} c`;
+            fDatRel.textContent = r.senalNeta > 0 ? `${r.incertidumbreRelativa.toFixed(2)} %` : "Indeterminado";
+            fDatSnr.textContent = r.snr.toFixed(2);
+            fDatMda.textContent = `${r.mda.toFixed(1)} c`;
+            fDatDosis.textContent = `${r.dosisMuSvH.toFixed(4)} μSv/h`;
+            fDatKtp.textContent = r.ktp.toFixed(3);
+
+            // Actualización de los widgets analíticos de barras
+            mapearBarrasGraficasElegantes(r, nTotal, nFondo);
+        }
+
+        function mapearBarrasGraficasElegantes(r, nTotal, nFondo) {
+            // kTP barra (Normalizado de un rango de factor 1.0 a 1.5)
+            let pctKtp = ((r.ktp - 1.0) / 0.5) * 100;
+            wBarKtp.style.width = `${Math.min(100, Math.max(0, pctKtp))}%`;
+
+            // Sigma barra (Mapeado contra el total de cuentas brutas)
+            let pctSigma = (r.sigma / nTotal) * 100 * 5; // Factor amplificador visual
+            wBarSigma.style.width = `${Math.min(100, pctSigma)}%`;
+
+            // Incertidumbre Relativa (Inversa: menos error = barra más llena o viceversa según diseño)
+            wBarRel.style.width = r.senalNeta > 0 ? `${Math.min(100, r.incertidumbreRelativa)}%` : "0%";
+            if(r.incertidumbreRelativa > 25) wBarRel.className = "barra-escala-relleno rojo";
+            else wBarRel.className = "barra-escala-relleno dorado";
+
+            // SNR barra (Mapeado de 0 a un SNR óptimo de 20)
+            let pctSnr = (r.snr / 20) * 100;
+            wBarSnr.style.width = `${Math.min(100, pctSnr)}%`;
+            if(r.snr < 3) wBarSnr.className = "barra-escala-relleno rojo";
+            else if(r.snr <= 10) wBarSnr.className = "barra-escala-relleno dorado";
+            else wBarSnr.className = "barra-escala-relleno verde";
+
+            // MDA barra (Comparativa: Cuentas netas vs MDA de Currie)
+            let pctMda = (r.senalNeta / r.mda) * 50; // Centrado en el 50%
+            wBarMda.style.width = `${Math.min(100, pctMda)}%`;
+            if(r.senalNeta < r.mda) wBarMda.className = "barra-escala-relleno rojo";
+            else wBarMda.className = "barra-escala-relleno verde";
+        }
+
+        function frenarPantallaPorErrorDato() {
+            const camposResultados = [f1ResNeta, f1ResCps, f1ResDosis, f2ResSigma, f2ResRel, f2ResSnr, f2ResMda, f3ResKtp];
+            camposResultados.forEach(el => el.textContent = "Fallo de datos");
+            fDatConclusion.textContent = "ERROR TÉCNICO: Corrija los valores fraccionarios o negativos introducidos en los paneles de control.";
+            fDatConclusion.parentElement.style.borderLeftColor = "var(--rojo-radproct)";
+            visualSemaforo.className = "panel-semaforo-calidad sem-rojo";
+            semTxtTitulo.textContent = "Entrada Inválida";
+            semTxtDesc.textContent = "Los recuentos nucleares discretos deben ser números enteros positivos.";
+        }
+
+        // CONTROLADOR DEL CASO DE ENTRENAMIENTO PRECONSTRUIDO
+        function cargarCasoEjemploMedicinaNuclear() {
+            const inputs = [uiTotal, uiFondo, uiTiempo, uiFactor, uiTemp, uiPresion];
+            
+            // Efecto visual dinámico de llenado de celdas
+            inputs.forEach(input => {
+                input.parentElement.classList.add('animar-carga');
+                setTimeout(() => input.parentElement.classList.remove('animar-carga'), 800);
+            });
+
+            // Turno de Medicina Nuclear — Bloque 2: Monitoreo ambiental típico con cámara de ionización abierta
+            uiTotal.value = 890;
+            uiFondo.value = 180;
+            uiTiempo.value = 10;
+            uiFactor.value = 0.045;
+            uiTemp.value = 21.5; // Temperatura de laboratorio hospitalario
+            uiPresion.value = 75.1; // Presión atmosférica típica de Bogotá D.C.
+
+            // Ejecutar el motor de cálculo de forma inmediata
+            procesarCalculosOpr();
+        }
+
+        // REGISTRO ASINCRÓNICO DE EVENTOS INTERACTIVOS (LISTENERS)
+        function inicializarLaboratorioCalculo() {
+            const inputsEscucha = [uiTotal, uiFondo, uiTiempo, uiFactor, uiTemp, uiPresion];
+            inputsEscucha.forEach(input => {
+                input.addEventListener('input', procesarCalculosOpr);
+            });
+
+            btnDemo.addEventListener('click', cargarCasoEjemploMedicinaNuclear);
+
+            // Lanzar el primer ciclo automático al cargar la página
+            procesarCalculosOpr();
+        }
+
+        document.addEventListener('DOMContentLoaded', inicializarLaboratorioCalculo);
+    </script>
+</body>
+</html>

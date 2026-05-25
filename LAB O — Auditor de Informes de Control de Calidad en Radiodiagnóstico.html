@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LAB O — Auditor de Informes de Control de Calidad en Radiodiagnóstico</title>
+    <style>
+        /* ==========================================================================
+           1. ARQUITECTURA DE ESTILOS E IDENTIDAD VISUAL RADPROCT
+           ========================================================================== */
+        :root {
+            --bg-principal: #F6F4F1;
+            --rojo-radproct: #E63821;
+            --dorado-radproct: #E9BD2B;
+            --negro-tecnico: #292B2D;
+            --verde-validacion: #1B5E20;
+            --blanco: #FFFFFF;
+            --gris-borde: #DEDAD3;
+            --gris-fondo: #FAF9F7;
+            --transicion: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            --sombra-suave: 0 4px 12px rgba(41, 43, 45, 0.04);
+            --sombra-elegante: 0 10px 25px rgba(41, 43, 45, 0.06);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Calibri', 'Segoe UI', sans-serif;
+            background-color: var(--bg-principal);
+            color: var(--negro-tecnico);
+            min-height: 100vh;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .contenedor-app {
+            max-width: 1440px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .top-brand {
+            color: var(--rojo-radproct);
+            font-size: 0.85rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: -14px;
+            align-self: flex-start;
+        }
+
+        .encabezado-principal {
+            background-color: var(--blanco);
+            border-radius: 12px;
+            padding: 24px 30px;
+            box-shadow: var(--sombra-suave);
+            border-left: 6px solid var(--rojo-radproct);
+            border-bottom: 2px solid var(--dorado-radproct);
+        }
+
+        .encabezado-principal h1 { font-size: 1.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: -0.5px; }
+        .encabezado-principal h2 { font-size: 0.95rem; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+
+        /* Malla Central de Trabajo */
+        .malla-dashboard {
+            display: grid;
+            grid-template-columns: 0.8fr 1.2fr;
+            gap: 24px;
+        }
+        @media (max-width: 1200px) { .malla-dashboard { grid-template-columns: 1fr; } }
+
+        .modulo-card {
+            background-color: var(--blanco);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: var(--sombra-elegante);
+            border: 1px solid var(--gris-borde);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            transition: var(--transicion);
+        }
+        .modulo-card.colspan-2 { grid-column: 1 / -1; }
+
+        .titulo-modulo {
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            font-weight: bold;
+            letter-spacing: 0.3px;
+            border-bottom: 2px solid var(--bg-principal);
+            padding-bottom: 8px;
+            color: var(--negro-tecnico);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* ==========================================================================
+           2. COMPONENTE 1: PANEL DEL ÁRBOL DE DECISIÓN (FLUJO INTERACTIVO)
+           ========================================================================== */
+        .flujo-arbol-vertical {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            position: relative;
+        }
+
+        .nodo-arbol-paso {
+            background-color: var(--gris-fondo);
+            border: 2px solid var(--gris-borde);
+            border-radius: 8px;
+            padding: 14px 18px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            cursor: pointer;
+            transition: var(--transicion);
+            position: relative;
+        }
+        .nodo-arbol-paso.pendiente { opacity: 0.5; cursor: not-allowed; }
+        .nodo-arbol-paso.en-revision { border-color: var(--dorado-radproct); background-color: rgba(233, 189, 43, 0.05); font-weight: bold; }
+        .nodo-arbol-paso.valido { border-color: var(--verde-validacion); background-color: rgba(27, 94, 32, 0.03); }
+        .nodo-arbol-paso.falla-critica { border-color: var(--rojo-radproct); background-color: rgba(230, 56, 33, 0.04); animation: shake 0.4s ease-in-out; }
+
+        .circulo-num-paso {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background-color: #666;
+            color: var(--blanco);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.85rem;
+            transition: var(--transicion);
+        }
+        .en-revision .circulo-num-paso { background-color: var(--dorado-radproct); color: var(--negro-tecnico); }
+        .valido .circulo-num-paso { background-color: var(--verde-validacion); }
+        .falla-critica .circulo-num-paso { background-color: var(--rojo-radproct); }
+
+        .txt-cuerpo-paso strong { display: block; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.3px; }
+        .txt-cuerpo-paso span { font-size: 0.8rem; color: #555; font-weight: normal; }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            75% { transform: translateX(4px); }
+        }
+
+        /* ==========================================================================
+           3. COMPONENTE 2: VISOR DEL INFORME QA (ESTILO HOSPITALARIO PDF)
+           ========================================================================== */
+        .visor-documento-pdf {
+            background-color: var(--blanco);
+            border: 1px solid #B2AEA7;
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.05);
+            padding: 30px;
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            position: relative;
+        }
+
+        .pdf-header-bloque {
+            border-bottom: 2px solid var(--negro-tecnico);
+            padding-bottom: 10px;
+            text-align: center;
+        }
+        .pdf-header-bloque h4 { font-size: 1.1rem; text-transform: uppercase; color: var(--negro-tecnico); }
+        .pdf-header-bloque p { font-size: 0.75rem; font-family: monospace; color: #555; margin-top: 2px; }
+
+        .pdf-seccion-card {
+            border: 1px solid var(--gris-borde);
+            border-radius: 6px;
+            padding: 12px 16px;
+            background-color: var(--gris-fondo);
+            cursor: pointer;
+            transition: var(--transicion);
+            position: relative;
+        }
+        .pdf-seccion-card:hover { border-color: #A4A199; background-color: #FAF8F5; }
+        .pdf-seccion-card h5 { font-size: 0.8rem; text-transform: uppercase; color: #555; border-bottom: 1px dashed var(--gris-borde); padding-bottom: 4px; margin-bottom: 8px; }
+
+        .bloqueado-blur {
+            filter: blur(4.5px);
+            pointer-events: none;
+            user-select: none;
+            opacity: 0.6;
+        }
+
+        .mensaje-bloqueo-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(246, 244, 241, 0.85);
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            text-align: center;
+            border-radius: 4px;
+        }
+        .mensaje-bloqueo-overlay p {
+            background: var(--negro-tecnico);
+            color: var(--dorado-radproct);
+            padding: 12px 18px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            box-shadow: var(--sombra-suave);
+            border-left: 4px solid var(--rojo-radproct);
+            max-width: 80%;
+        }
+
+        .malla-informe-campos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; font-size: 0.85rem; }
+        .malla-informe-campos div { font-family: monospace; }
+
+        /* ==========================================================================
+           4. COMPONENTE 4 Y 6: PANEL DE TRAZABILIDAD Y HALLAZGOS CRÍTICOS
+           ========================================================================== */
+        .badge-trazabilidad {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.72rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: var(--blanco);
+        }
+        .bdg-vgt { background-color: var(--verde-validacion); }
+        .bdg-vnc { background-color: var(--rojo-radproct); }
+        .bdg-sntz { background-color: #000000; border: 1px solid var(--rojo-radproct); color: var(--rojo-radproct); }
+
+        .consola-diagnostica-interna {
+            background-color: var(--negro-tecnico);
+            border-radius: 8px;
+            padding: 16px 20px;
+            color: #BAC2CC;
+            font-size: 0.9rem;
+            line-height: 1.45;
+            border-left: 5px solid var(--gris-borde);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .consola-diagnostica-interna h4 { color: var(--blanco); text-transform: uppercase; font-size: 0.95rem; }
+
+        /* ==========================================================================
+           5. COMPONENTE 9: SIMULADOR DE IMPACTO CLÍNICO (VISUALIZACIÓN COLI)
+           ========================================================================== */
+        .lienzo-simulacion-colimacion {
+            background: #292B2D;
+            border-radius: 8px;
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 180px;
+        }
+        .svg-anatomia-marco { width: 100%; max-width: 280px; height: auto; display: block; }
+        
+        .field-roi-correcto { stroke: var(--verde-validacion); stroke-width: 2; fill: none; stroke-dasharray: 4 2; }
+        .field-irradiacion-excedente { stroke: var(--rojo-radproct); stroke-width: 2.5; fill: rgba(230, 56, 33, 0.15); animation: pulseExceso 1.5s infinite alternate; }
+
+        @keyframes pulseExceso {
+            0% { fill: rgba(230, 56, 33, 0.1); }
+            100% { fill: rgba(230, 56, 33, 0.3); }
+        }
+
+        /* ==========================================================================
+           6. COMPONENTE 5: EVALUACIÓN PROCEDIMENTAL (TRIVIA INTERACTIVA)
+           ========================================================================== */
+        .bloque-opciones-radio { display: flex; flex-direction: column; gap: 8px; }
+        .label-opcion-auditoria {
+            background-color: var(--gris-fondo);
+            border: 1px solid var(--gris-borde);
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: var(--transicion);
+        }
+        .label-opcion-auditoria:hover { background-color: #FAF8F5; border-color: #B2AEA7; }
+        .label-opcion-auditoria input { accent-color: var(--rojo-radproct); cursor: pointer; }
+
+        .label-opcion-auditoria.correcta { background-color: rgba(27, 94, 32, 0.05); border-color: var(--verde-validacion); color: var(--verde-validacion); font-weight: bold; }
+        .label-opcion-auditoria.incorrecta { background-color: rgba(230, 56, 33, 0.05); border-color: var(--rojo-radproct); color: var(--rojo-radproct); }
+
+        .caja-explicacion-pedagogica {
+            padding: 12px 14px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            line-height: 1.4;
+            display: none;
+            background-color: var(--gris-fondo);
+            border-left: 4px solid var(--negro-tecnico);
+        }
+
+        /* Botón disparador central */
+        .btn-disparador-auditor {
+            background-color: var(--rojo-radproct);
+            color: var(--blanco);
+            border: none;
+            padding: 14px 28px;
+            font-size: 1rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(230, 56, 33, 0.2);
+            transition: var(--transicion);
+            text-align: center;
+            width: 100%;
+        }
+        .btn-disparador-auditor:hover { background-color: #C72F1A; transform: translateY(-1px); box-shadow: 0 6px 16px rgba(230, 56, 33, 0.3); }
+
+        /* ==========================================================================
+           7. COMPONENTE 8: GENERADOR DE INFORME IMPRIMIBLE
+           ========================================================================== */
+        .seccion-reporte-oculto { display: none; }
+
+        .documento-acta-impresion {
+            background-color: var(--blanco);
+            border: 2px solid var(--negro-tecnico);
+            border-radius: 4px;
+            padding: 40px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            overflow: hidden;
+            width: 100%;
+        }
+
+        /* Marca de Agua Forense */
+        .documento-acta-impresion::before {
+            content: "Radproct SAFERAY FOR ALL";
+            position: absolute;
+            font-size: 4.2rem;
+            font-weight: 900;
+            color: rgba(41, 43, 45, 0.02);
+            text-transform: uppercase;
+            transform: rotate(-28deg);
+            width: 140%;
+            height: 140%;
+            top: 15%;
+            left: -10%;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        .documento-acta-impresion h3 {
+            font-size: 1.3rem;
+            text-align: center;
+            border-bottom: 2px solid var(--negro-tecnico);
+            padding-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .malla-bloques-informe {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            background-color: var(--gris-fondo);
+            padding: 16px;
+            border-radius: 6px;
+            border: 1px solid var(--gris-borde);
+            font-size: 0.88rem;
+        }
+        .bloque-item-inf strong { display: block; font-size: 0.72rem; text-transform: uppercase; color: #666; }
+        .bloque-item-inf span { font-family: monospace; font-weight: bold; }
+
+        .cuadro-conclusion-reporte-final {
+            border-left: 5px solid var(--rojo-radproct);
+            background-color: var(--bg-principal);
+            padding: 14px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            line-height: 1.4;
+        }
+
+        .pie-firmas-legal {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 50px;
+            font-family: monospace;
+            font-size: 0.75rem;
+        }
+        .linea-trazado { border-top: 1px solid #000; width: 220px; text-align: center; padding-top: 4px; }
+
+        /* ==========================================================================
+           8. REGLAS EXCLUSIVAS DE MAQUETACIÓN PARA IMPRESIÓN (MEDIA PRINT)
+           ========================================================================== */
+        @media print {
+            body { background: white; padding: 0; color: black; }
+            .top-brand, .encabezado-principal, .malla-dashboard, .btn-disparador-auditor, .documento-acta-impresion button {
+                display: none !important;
+            }
+            .seccion-reporte-oculto { display: flex !important; width: 100%; border: none; box-shadow: none; padding: 0; }
+            .documento-acta-impresion { border: none; padding: 0; }
+            .malla-bloques-informe { background-color: #F5F5F5 !important; -webkit-print-color-adjust: exact; }
+            .cuadro-conclusion-reporte-final { background-color: #EAEAEA !important; -webkit-print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="contenedor-app">
+        <span class="top-brand">Radproct | SAFERAY FOR ALL</span>
+
+        <header class="encabezado-principal">
+            <h1>LAB O — Auditor de Informes de Control de Calidad en Radiodiagnóstico</h1>
+            <h2>Plataforma interactiva para la aplicación del árbol de decisión TECDOC-1958</h2>
+        </header>
+
+        <main class="malla-dashboard">
+            
+            <div style="display:flex; flex-direction:column; gap:24px;">
+                
+                <section class="modulo-card">
+                    <div class="titulo-modulo">Árbol de Decisión TECDOC-1958</div>
+                    <div class="flujo-arbol-vertical" id="contenedor-arbol-flujo">
+                        
+                        <div class="nodo-arbol-paso en-revision" id="arbol-p1" data-paso="1">
+                            <div class="circulo-num-paso">1</div>
+                            <div class="txt-cuerpo-paso">
+                                <strong>Paso 1: Trazabilidad e Instrumentación</strong>
+                                <span id="lbl-desc-p1">Examinando vigencia de certificados de calibración...</span>
+                            </div>
+                        </div>
+
+                        <div class="nodo-arbol-paso pendiente" id="arbol-p2" data-paso="2">
+                            <div class="circulo-num-paso">2</div>
+                            <div class="txt-cuerpo-paso">
+                                <strong>Paso 2: Existencia de Línea Base (Baseline)</strong>
+                                <span>Verificación de valores históricos de referencia del centro.</span>
+                            </div>
+                        </div>
+
+                        <div class="nodo-arbol-paso pendiente" id="arbol-p3" data-paso="3">
+                            <div class="circulo-num-paso">3</div>
+                            <div class="txt-cuerpo-paso">
+                                <strong>Paso 3: Cumplimiento de Tolerancias</strong>
+                                <span>Evaluación de desvíos analíticos de las pruebas.</span>
+                            </div>
+                        </div>
+
+                        <div class="nodo-arbol-paso pendiente" id="arbol-p4" data-paso="4">
+                            <div class="circulo-num-paso">4</div>
+                            <div class="txt-cuerpo-paso">
+                                <strong>Paso 4: Análisis de Impacto Clínico</strong>
+                                <span>Estimación de riesgos sobre el paciente y la imagen.</span>
+                            </div>
+                        </div>
+
+                        <div class="nodo-arbol-paso pendiente" id="arbol-p5" data-paso="5">
+                            <div class="circulo-num-paso">5</div>
+                            <div class="txt-cuerpo-paso">
+                                <strong>Paso 5: Registro y Dictamen Operacional</strong>
+                                <span>Validación de conclusiones y firmas reglamentarias.</span>
+                            </div>
+                        </div>
+
+                    </div>
+                </section>
+
+                <section class="modulo-card">
+                    <div class="titulo-modulo">4. Inventario e Instrumental de Medida</div>
+                    <div style="display:flex; flex-direction:column; gap:10px;" id="panel-trazabilidad-lista">
+                        </div>
+                </section>
+
+                <section class="modulo-card">
+                    <div class="titulo-modulo">9. Visualizador de Desvío Geométrico Clínico</div>
+                    <div class="lienzo-simulacion-colimacion">
+                        <svg class="svg-anatomia-marco" viewBox="0 0 200 200" id="svg-colimacion-visual">
+                            <circle cx="100" cy="100" r="70" fill="#3D4043" />
+                            <text x="74" y="104" font-size="10" font-weight="bold" fill="#6c757d" font-family="sans-serif">ROI CLÍNICO</text>
+                            
+                            <rect x="40" y="40" width="120" height="120" class="field-roi-correcto" />
+                            <rect x="25" y="25" width="150" height="150" class="field-irradiacion-excedente" id="svg-rect-exceso" style="display:none;" />
+                        </svg>
+                    </div>
+                    <div style="font-size:0.8rem; color:#555; text-align:center; line-height:1.3;" id="txt-exceso-info">
+                        * Línea segmentada: Campo de radiación requerido.<br>Haga avanzar la auditoría para medir la dispersión periférica.
+                    </div>
+                </section>
+
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:24px;">
+                
+                <section class="modulo-card" style="position:relative;">
+                    <div class="titulo-modulo">2. Expediente Médico para Auditoría (Informe CC-RX-2026)</div>
+                    
+                    <div class="mensaje-bloqueo-overlay" id="overlay-bloqueo-pdf">
+                        <p>⚠️ REGLA PEDAGÓGICA CRÍTICA: Antes de interpretar resultados numéricos, evalúe y dictamine primero la trazabilidad del Paso 1 en el panel lateral.</p>
+                    </div>
+
+                    <div class="visor-documento-pdf" id="documento-pdf-cuerpo">
+                        <div class="pdf-header-bloque">
+                            <h4>Informe de Constancia y Control de Calidad</h4>
+                            <p>SERVICIO: RADIOLOGÍA CONVENCIONAL DIGITAL • EQUIPO: RX FIJO DE TÓRAX</p>
+                        </div>
+
+                        <div class="pdf-seccion-card" onclick="alert('Sección 3: Detalla los números de serie y vigencias de calibración de los patrones de referencia empleados por el laboratorio.')">
+                            <h5>Sección 3: Patrones y Material Metrológico de Referencia</h5>
+                            <div style="display:flex; flex-direction:column; gap:4px; font-size:0.84rem;">
+                                <div>• kVpímetro Electrónico: Calibración Ene 2024 (Vigente)</div>
+                                <div>• Cámara de Ionización: Calibración Mar 2022 (Vencida)</div>
+                                <div>• Fantoma de Almitio en Cuña: Sin Registro de Trazabilidad</div>
+                            </div>
+                        </div>
+
+                        <div class="pdf-seccion-card bloqueado-blur" id="pdf-sec-baseline">
+                            <h5>Sección 5: Valores de Referencia Históricos (Línea Base)</h5>
+                            <div class="malla-informe-campos">
+                                <div>Tensión: 70.4 kVp</div>
+                                <div>Rendimiento: 5.82 mGy/mAs</div>
+                                <div>Colimación Yo-Yo: 0.0% DFP</div>
+                                <div>Índice Exp (EI): 0.0 dev</div>
+                            </div>
+                        </div>
+
+                        <div class="pdf-seccion-card bloqueado-blur" id="pdf-sec-resultados">
+                            <h5>Sección 6: Protocolo de Ensayos y Desvíos Colectados</h5>
+                            <div class="malla-informe-campos" style="row-gap:6px;">
+                                <div>• Exactitud kVp (70 kVp nominal): <strong>71.2 kVp</strong> (+1.1%) <span style="color:var(--verde-validacion);">[CUMPLE]</span></div>
+                                <div>• Rendimiento de Tubo: <strong>5.45 mGy/mAs</strong> (-6.4%) <span style="color:var(--verde-validacion);">[CUMPLE]</span></div>
+                                <div>• Desviación de Colimación: <strong style="color:var(--rojo-radproct);">+3.8% DFP</strong> <span style="color:var(--rojo-radproct); font-weight:bold;">[NO CUMPLE]</span></div>
+                                <div>• Índice de Exposición (EI/DI): <strong>+0.4 dev</strong> <span style="color:var(--verde-validacion);">[CUMPLE]</span></div>
+                                <div>• Capa Hemirreductora (HVL): <strong>2.6 mm Al</strong> <span style="color:var(--verde-validacion);">[CUMPLE]</span></div>
+                            </div>
+                        </div>
+
+                        <div class="pdf-seccion-card bloqueado-blur" id="pdf-sec-conclusiones">
+                            <h5>Sección 8: Dictamen y Cierre Operativo de la Empresa Consultora</h5>
+                            <p style="font-family:monospace; font-size:0.88rem; background:#FFF; padding:8px; border-radius:4px; border-left:3px solid var(--dorado-radproct);">
+                                "Se detecta desvío en las láminas del colimador secundario. Se sugiere programar revisión de mantenimiento. El equipo cumple con el resto de las pruebas y puede continuar operando de forma normal."
+                            </p>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="modulo-card">
+                    <div class="titulo-modulo">3 & 6. Consola Analítica Forense de Auditoría</div>
+                    <div class="consola-diagnostica-interna" id="consola-auditor-msg">
+                        <h4>Terminal del Sistema:</h4>
+                        <p>Esperando validación metodológica del Paso 1 para inicializar matrices de coherencia...</p>
+                    </div>
+                </section>
+
+                <section class="modulo-card" id="card-trivia-evaluacion" style="display:none;">
+                    <div class="titulo-modulo">5 & 7. Toma de Decisiones y Clasificación Final</div>
+                    
+                    <div class="bloque-pregunta-simulador">
+                        <h4>Evaluación Crítica: Tras confrontar las inconsistencias físicas del informe contra el árbol de decisión, ¿cuál es la clasificación operacional mandatoria que usted debe dictaminar para el equipo de rayos X?</h4>
+                        <div class="bloque-opciones-radio">
+                            <label class="label-opcion-auditoria"><input type="radio" name="o1" value="OPE"> **Operativo:** Se acepta la conclusión del físico evaluador ya que la tensión y el HVL cumplen la norma.</label>
+                            <label class="label-opcion-auditoria"><input type="radio" name="o1" value="OBS"> **Operativo con Observación:** Se permite el uso clínico restringiendo las placas de tórax de gran tamaño.</label>
+                            <label class="opcion-label-radio label-opcion-auditoria"><input type="radio" name="o1" value="SUS"> **SUSPENDIDO:** Desviación de colimación de +3.8% excede el límite crítico de ±2% DFP, irradiando tejido sano fuera del ROI.</label>
+                        </div>
+                        <div class="caja-explicacion-pedagogica" id="expl-trivia"></div>
+                    </div>
+                </section>
+
+            </div>
+
+            <button class="btn-disparador-auditor colspan-2" id="btn-firmar-acta" style="display:none;" onclick="compilarYDesplegarActaAuditoria()">Cerrar Auditoría y Generar Dictamen Regulador</button>
+
+            <section class="modulo-card colspan-2 seccion-reporte-oculto" id="seccion-reporte-impresion">
+                <div class="documento-acta-impresion">
+                    <h3>RADPROCT | SAFERAY FOR ALL<br><span style="font-size:0.82rem; font-weight:normal; color:#444;">ACTA DE RECHAZO DE INFORME QA Y RECLASIFICACIÓN DE INCUMPLIMIENTO</span></h3>
+                    
+                    <div style="display:flex; justify-content:space-between; font-family:monospace; font-size:0.8rem; color:#444;">
+                        <div>REGISTRO JURÍDICO: AUD-1958-RX-09</div>
+                        <div>Fecha Cierre: <span id="rep-txt-fecha">-</span></div>
+                    </div>
+
+                    <div class="malla-bloques-informe">
+                        <div class="bloque-item-inf"><strong>Instalación Auditada:</strong> <span>Servicio de Radiodiagnóstico Central</span></div>
+                        <div class="bloque-item-inf"><strong>Código Informe Objeto:</strong> <span>CC-RX-2026 (Convencional Digital)</span></div>
+                        <div class="bloque-item-inf"><strong>Estatus del Paso 1:</strong> <span style="color:var(--rojo-radproct);">RECHAZADO (Trazabilidad Rota)</span></div>
+                        <div class="bloque-item-inf"><strong>Desvío Crítico Detectado:</strong> <span>Colimación +3.8% DFP (Límite ±2%)</span></div>
+                        <div class="bloque-item-inf"><strong>Dictamen Original Físico:</strong> <span>Operativo con sugerencia</span></div>
+                        <div class="bloque-item-inf"><strong>Dictamen Final Auditor:</strong> <span style="color:var(--rojo-radproct); font-weight:bold;">SUSPENDIDO OBLIGATORIO</span></div>
+                    </div>
+
+                    <div class="cuadro-conclusion-reporte-final">
+                        <strong>Resolución Formal Vinculante de la Auditoría OPR:</strong><br>
+                        <span style="font-weight:normal; font-size:0.9rem; color:#111;">
+                            Se declara el **INFORME DE CONTROL DE CALIDAD COMO PARCIALMENTE INVÁLIDO** debido a la pérdida de trazabilidad metrológica en la cadena de custodia instrumental (cámara de ionización vencida desde 2022 y fantoma paso de cuña indocumentado). Paralelamente, se revoca la conclusión operacional de la Sección 8 del informe objeto. El equipo de rayos X se clasifica con estatus de **SUSPENDIDO** debido a que la no conformidad en la colimación (+3.8% DFP) vulnera la optimización de dosis y el principio de justificación clínica. Se ordena la repetición inmediata de los ensayos bajo instrumental trazable vigente.
+                        </span>
+                    </div>
+
+                    <div class="pie-firmas-legal">
+                        <div class="linea-trazado">Firma del Inspector Auditor OPR</div>
+                        <div class="linea-trazado" style="border-top-style:dashed;">Copia formal: Dirección de Física Médica</div>
+                    </div>
+
+                    <button class="btn-disparador-auditor" style="align-self:center; width:260px; background-color:var(--negro-tecnico);" onclick="window.print()">Imprimir Acta de Dictamen</button>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script>
+        // DATASET DE TRAZABILIDAD MAESTRO
+        const INSTRUMENTOS_REGISTRO = [
+            { item: "kVpímetro Digital Electrónico", fecha: "Enero 2024", estado: "VIGENTE", clase: "bdg-vgt" },
+            { item: "Cámara de Ionización de Volúmen", fecha: "Marzo 2022", estado: "VENCIDO", clase: "bdg-vnc" },
+            { item: "Fantoma Paso de Cuña de Aluminio", fecha: "Sin Registro", estado: "SIN TRAZABILIDAD", clase: "bdg-sntz" }
+        ];
+
+        // CONFIGURACIÓN DE NAVEGACIÓN PASO A PASO DEL ÁRBOL
+        let pasoActualAuditoria = 1;
+
+        // ELEMENTOS DE CONTROL DEL DOM
+        const uiListaTrazabilidad = document.getElementById('panel-trazabilidad-lista');
+        const uiConsola = document.getElementById('consola-auditor-msg');
+        const uiOverlayPDF = document.getElementById('overlay-bloqueo-pdf');
+        
+        // Elementos blur del informe
+        const uiSecBaseline = document.getElementById('pdf-sec-baseline');
+        const uiSecResultados = document.getElementById('pdf-sec-resultados');
+        const uiSecConclusiones = document.getElementById('pdf-sec-conclusiones');
+
+        // Nodos del árbol lateral
+        const uiP1 = document.getElementById('arbol-p1');
+        const uiP2 = document.getElementById('arbol-p2');
+        const uiP3 = document.getElementById('arbol-p3');
+        const uiP4 = document.getElementById('arbol-p4');
+        const uiP5 = document.getElementById('arbol-p5');
+
+        // ==========================================================================
+        // MOTOR DE RENDERIZADO METROLÓGICO INICIAL
+        // ==========================================================================
+        function inicializarPanelTrazabilidad() {
+            uiListaTrazabilidad.innerHTML = "";
+            INSTRUMENTOS_REGISTRO.forEach(i => {
+                uiListaTrazabilidad.innerHTML += `
+                    <div style="background:var(--gris-fondo); border:1px solid var(--gris-borde); padding:10px; border-radius:6px; display:flex; justify-content:space-between; align-items:center; font-size:0.84rem;">
+                        <div>
+                            <strong style="display:block; color:var(--negro-tecnico);">${i.item}</strong>
+                            <span style="font-size:0.75rem; color:#666;">Calibración: ${i.fecha}</span>
+                        </div>
+                        <span class="badge-trazabilidad ${i.clase}">${i.estado}</span>
+                    </div>
+                `;
+            });
+        }
+
+        // ==========================================================================
+        // CONTROLADOR DE PASOS - LOGICA DE FLUJO INTERACTIVA DEL ARBOL
+        // ==========================================================================
+        function configurarManejadoresPasosArbol() {
+            // PASO 1: VALIDACIÓN INSTRUMENTAL
+            uiP1.addEventListener('click', () => {
+                if (pasoActualAuditoria === 1) {
+                    uiP1.className = "nodo-arbol-paso falla-critica";
+                    document.getElementById('lbl-desc-p1').textContent = "Calibración vencida y fantoma indocumentado detectados.";
+                    
+                    uiConsola.innerHTML = `
+                        <strong>ALERTA DE PASO 1 (FALLA CRÍTICA DETECTADA):</strong><br>
+                        La cámara de ionización tiene la calibración vencida (Marzo 2022) y el fantoma carece de trazabilidad documental. 
+                        <br><br>
+                        • <strong>Dictamen Metrológico:</strong> Las pruebas asociadas a estos patrones (Rendimiento del tubo y curvas de contraste) **carecen de validez metrológica legal**. Se rompe la cadena de trazabilidad internacional exigida en el **Paso 1 del TECDOC-1958**.
+                    `;
+
+                    // Desbloquear Paso 2 para avanzar metodológicamente en la auditoría
+                    pasoActualAuditoria = 2;
+                    uiP2.className = "nodo-arbol-paso en-revision";
+                }
+            });
+
+            // PASO 2: COMPROBACIÓN DE EXISTENCIA DE LÍNEA BASE
+            uiP2.addEventListener('click', () => {
+                if (pasoActualAuditoria === 2) {
+                    uiP1.className = "nodo-arbol-paso valido" // Marcar anterior como procesado
+                    uiP2.className = "nodo-arbol-paso valido";
+                    
+                    uiConsola.innerHTML = `
+                        <strong>PASO 2 COMPLETADO (CONFORME ✓):</strong><br>
+                        Se verifica la existencia y consistencia de los valores históricos de referencia (Línea Base) en la Sección 5. Hay correspondencia física para el contraste y el rendimiento inicial del tubo.
+                    `;
+
+                    // Desbloquear Paso 3 y remover overlay estricto del PDF
+                    pasoActualAuditoria = 3;
+                    uiP3.className = "nodo-arbol-paso en-revision";
+                    
+                    // Remover barrera visual y efectos blur para permitir auditoría numérica
+                    uiOverlayPDF.style.display = "none";
+                    uiSecBaseline.classList.remove('bloqueado-blur');
+                    uiSecResultados.classList.remove('bloqueado-blur');
+                }
+            });
+
+            // PASO 3: ANÁLISIS DE TOLERANCIAS NUMÉRICAS
+            uiP3.addEventListener('click', () => {
+                if (pasoActualAuditoria === 3) {
+                    uiP3.className = "nodo-arbol-paso falla-critica";
+                    
+                    uiConsola.innerHTML = `
+                        <strong>ALERTA DE PASO 3 (INCUMPLIMIENTO DETECTADO):</strong><br>
+                        La prueba de colimación registra un desvío del **+3.8% de la Distancia Foco-Receptor (DFP)**. 
+                        <br><br>
+                        • <strong>Evaluación de Tolerancia:</strong> El límite establecido internacionalmente por el **TECDOC-1958 es de ±2% DFP**. El parámetro se encuentra abiertamente **FUERA DE TOLERANCIA (NO CUMPLE)**. El colimador secundario tiene holgura mecánica.
+                    `;
+
+                    // Desbloquear Paso 4 y activar simulación geométrica del impacto clínico
+                    pasoActualAuditoria = 4;
+                    uiP4.className = "nodo-arbol-paso en-revision";
+                    
+                    // Disparar visualización del campo de exceso en el SVG
+                    document.getElementById('svg-rect-exceso').style.display = "block";
+                    document.getElementById('txt-exceso-info').innerHTML = `<strong style="color:var(--rojo-radproct);">¡EXCESO DETECTADO (+3.8%)!</strong><br>El campo real irradiado supera el área clínica de interés (ROI), comprometiendo la protección radiológica.`;
+                }
+            });
+
+            // PASO 4: EVALUACIÓN DE IMPACTO CLÍNICO
+            uiP4.addEventListener('click', () => {
+                if (pasoActualAuditoria === 4) {
+                    uiP3.className = "nodo-arbol-paso valido";
+                    uiP4.className = "nodo-arbol-paso valido";
+
+                    uiConsola.innerHTML = `
+                        <strong>PASO 4 EVALUADO (CONSECUENCIA BIOLÓGICA CONSOLIDADA):</strong><br>
+                        La apertura excesiva de las láminas del colimador provoca que se irradie tejido anatómico sano del paciente fuera del área de interés, incrementando la dosis integral y la tasa de radiación dispersa periférica. Esto viola el principio fundamental de **Optimización (ALARA)**.
+                    `;
+
+                    // Desbloquear Paso 5 y exponer conclusiones del PDF viciadas
+                    pasoActualAuditoria = 5;
+                    uiP5.className = "nodo-arbol-paso en-revision";
+                    uiSecConclusiones.classList.remove('bloqueado-blur');
+                }
+            });
+
+            // PASO 5: AUDITORÍA DE CONCLUSIONES DOCUMENTALES Y FIRMA
+            uiP5.addEventListener('click', () => {
+                if (pasoActualAuditoria === 5) {
+                    uiP5.className = "nodo-arbol-paso falla-critica";
+
+                    uiConsola.innerHTML = `
+                        <strong>ALERTA DE PASO 5 (CONTRADICCIÓN CRÍTICA DE INTERPRETACIÓN):</strong><br>
+                        Existe un error doctrinal grave en la Sección 8 del informe objeto. El evaluador detecta un "NO CUMPLE" en colimación, pero concluye de forma negligente que el equipo "puede continuar operando de forma normal". 
+                        <br><br>
+                        • <strong>Acción OPR Auditora:</strong> Se rechaza el dictamen técnico. Proceda a reclasificar el estativo en el panel interactivo inferior.
+                    `;
+
+                    // Desplegar el simulador interactivo de clasificación de riesgo (Trivia)
+                    document.getElementById('card-trivia-evaluacion').style.display = "flex";
+                    window.scrollTo({ top: document.getElementById('card-trivia-evaluacion').offsetTop - 20, behavior: 'smooth' });
+                }
+            });
+        }
+
+        // ==========================================================================
+        // MOTOR DE EVALUACIÓN INTERACTIVA (TRIVIA DE DICTAMEN OPR)
+        // ==========================================================================
+        function registrarManejadorTriviaClasificacion() {
+            const inputsRadio = document.querySelectorAll('input[name="o1"]');
+            const cajaExplicacion = document.getElementById('expl-trivia');
+
+            inputsRadio.forEach(radio => {
+                radio.addEventListener('change', () => {
+                    // Bloquear opciones tras la elección para consolidar aprendizaje
+                    inputsRadio.forEach(i => i.disabled = true);
+                    
+                    if (radio.value === "SUS") {
+                        radio.parentElement.className = "label-opcion-auditoria correcta";
+                        cajaExplicacion.innerHTML = `
+                            <strong>✔ EXCELENTE CRITERIO DE AUDITORÍA (DICTAMEN CONFORME):</strong><br>
+                            El equipo debe catalogarse como **SUSPENDIDO**. Bajo las directrices del TECDOC-1958, una falla en los sistemas de colimación e indicación de campo es un criterio de exclusión operativa directo. Aceptar un informe con conclusiones contradictorias (Sección 8) vulnera la responsabilidad legal y la seguridad radiológica poblacional del centro hospitalario.
+                        `;
+                    } else {
+                        radio.parentElement.className = "label-opcion-auditoria incorrecta";
+                        document.querySelector('input[value="SUS"]').parentElement.className = "label-opcion-auditoria correcta";
+                        cajaExplicacion.innerHTML = `
+                            <strong>✗ ERROR REGLAMENTARIO DE AUDITORÍA:</strong><br>
+                            El equipo **NO** puede continuar operando de forma normal ni en observación. Permitir el uso de un haz de radiación descolimado (+3.8%) genera irradiación innecesaria en órganos sanos circundantes fuera del campo clínico útil. La clasificación mandatoria es **SUSPENDIDO**.
+                        `;
+                    }
+
+                    cajaExplicacion.style.display = "block";
+                    uiP5.className = "nodo-arbol-paso valido"; // Consolidar flujo completo del árbol
+
+                    // Exponer botón de cierre de trámite regulador
+                    document.getElementById('btn-firmar-acta').style.display = "block";
+                });
+            });
+        }
+
+        // ==========================================================================
+        // COMPILADOR Y GENERADOR DE REPORTE JURÍDICO IMPRIMIBLE
+        // ==========================================================================
+        function compilarYDesplegarActaAuditoria() {
+            // Estampar parámetros y fechas dinámicas
+            document.getElementById('rep-txt-fecha').textContent = new Date().toLocaleString('es-ES');
+
+            // Exponer sección oculta y desplazar scroll
+            const seccionReporte = document.getElementById('seccion-reporte-impresion');
+            seccionReporte.style.display = "flex";
+            window.scrollTo({ top: seccionReporte.offsetTop - 20, behavior: 'smooth' });
+        }
+
+        // PROGRAMA CENTRAL DE ENTRADA (BOOTSTRAP INITIALIZATION)
+        function ejecutarLaboratorioO() {
+            inicializarPanelTrazabilidad();
+            configurarManejadoresPasosArbol();
+            registrarManejadorTriviaClasificacion();
+        }
+
+        document.addEventListener('DOMContentLoaded', ejecutarLaboratorioO);
+    </script>
+</body>
+</html>

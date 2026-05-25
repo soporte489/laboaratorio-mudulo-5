@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LAB L — Tendencia y Control de kVp en Radiología Digital</title>
+    <style>
+        /* ==========================================================================
+           1. ARQUITECTURA DE ESTILOS E IDENTIDAD VISUAL RADPROCT
+           ========================================================================== */
+        :root {
+            --bg-principal: #F6F4F1;
+            --rojo-radproct: #E63821;
+            --dorado-radproct: #E9BD2B;
+            --negro-tecnico: #292B2D;
+            --verde-validacion: #1B5E20;
+            --blanco: #FFFFFF;
+            --gris-borde: #DEDAD3;
+            --gris-fondo: #FAF9F7;
+            --transicion: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            --sombra-suave: 0 4px 12px rgba(41, 43, 45, 0.04);
+            --sombra-elegante: 0 10px 25px rgba(41, 43, 45, 0.06);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Calibri', 'Segoe UI', sans-serif;
+            background-color: var(--bg-principal);
+            color: var(--negro-tecnico);
+            min-height: 100vh;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .contenedor-app {
+            max-width: 1400px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        /* Top Bar Brand */
+        .top-brand {
+            color: var(--rojo-radproct);
+            font-size: 0.85rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: -12px;
+            align-self: flex-start;
+        }
+
+        .encabezado-principal {
+            background-color: var(--blanco);
+            border-radius: 12px;
+            padding: 24px 30px;
+            box-shadow: var(--sombra-suave);
+            border-left: 6px solid var(--rojo-radproct);
+            border-bottom: 2px solid var(--dorado-radproct);
+        }
+
+        .encabezado-principal h1 {
+            font-size: 1.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: -0.5px;
+        }
+
+        .encabezado-principal h2 {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 2px;
+        }
+
+        /* Rejilla de Paneles */
+        .malla-dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 24px;
+        }
+        @media (max-width: 1150px) { .malla-dashboard { grid-template-columns: 1fr; } }
+
+        .modulo-card {
+            background-color: var(--blanco);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: var(--sombra-elegante);
+            border: 1px solid var(--gris-borde);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            transition: var(--transicion);
+        }
+
+        .modulo-card.colspan-completo { grid-column: 1 / -1; }
+
+        .titulo-modulo {
+            font-size: 1.15rem;
+            text-transform: uppercase;
+            font-weight: bold;
+            letter-spacing: 0.3px;
+            border-bottom: 2px solid var(--bg-principal);
+            padding-bottom: 8px;
+            color: var(--negro-tecnico);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* ==========================================================================
+           2. COMPONENTE 1: PANEL DE PARÁMETROS METROLÓGICOS
+           ========================================================================== */
+        .malla-tarjetas-tecnicas {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+        }
+
+        .tarjeta-parametro-item {
+            background-color: var(--gris-fondo);
+            border: 1px solid var(--gris-borde);
+            border-radius: 8px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            transition: var(--transicion);
+        }
+        .tarjeta-parametro-item strong { font-size: 0.72rem; text-transform: uppercase; color: #666; letter-spacing: 0.3px; }
+        .tarjeta-parametro-item span { font-family: 'Consolas', monospace; font-size: 1.25rem; font-weight: bold; color: var(--negro-tecnico); }
+        .tarjeta-parametro-item.alerta-activa { border-color: var(--dorado-radproct); box-shadow: 0 0 8px rgba(233, 189, 43, 0.2); }
+        .tarjeta-parametro-item.limite-excedido { border-color: var(--rojo-radproct); box-shadow: 0 0 8px rgba(230, 56, 33, 0.2); }
+
+        .indicador-estado-badge {
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            text-align: center;
+            color: var(--blanco);
+        }
+        .st-ok { background-color: var(--verde-validacion); box-shadow: 0 0 8px rgba(27, 94, 32, 0.2); }
+        .st-alerta { background-color: var(--dorado-radproct); color: var(--negro-tecnico); box-shadow: 0 0 8px rgba(233, 189, 43, 0.3); }
+        .st-critico { background-color: var(--rojo-radproct); box-shadow: 0 0 10px rgba(230, 56, 33, 0.3); animation: parpadeoAlarma 1s infinite alternate; }
+
+        @keyframes parpadeoAlarma {
+            0% { box-shadow: 0 0 4px var(--rojo-radproct); }
+            100% { box-shadow: 0 0 16px var(--rojo-radproct); }
+        }
+
+        /* ==========================================================================
+           3. COMPONENTE 2: TABLA SEMANAL DE CONTROL
+           ========================================================================== */
+        .contenedor-tabla-scroll {
+            overflow-x: auto;
+            max-height: 420px;
+            border: 1px solid var(--gris-borde);
+            border-radius: 8px;
+        }
+        .tabla-qa-datos {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88rem;
+            text-align: left;
+        }
+        .tabla-qa-datos th, .tabla-qa-datos td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--gris-borde);
+        }
+        .tabla-qa-datos th {
+            background-color: var(--bg-principal);
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 0.78rem;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .tabla-qa-datos tbody tr { transition: var(--transicion); }
+        .tabla-qa-datos tbody tr:hover { background-color: rgba(41, 43, 45, 0.02); }
+
+        /* Estilos condicionales de filas */
+        .row-alerta { background-color: rgba(233, 189, 43, 0.08) !important; font-weight: 600; color: #8A6900; }
+        .row-critica { background-color: rgba(230, 56, 33, 0.06) !important; font-weight: 600; color: var(--rojo-radproct); }
+
+        /* ==========================================================================
+           4. COMPONENTE 3: GRÁFICO DE TENDENCIA (VECTOR SVG)
+           ========================================================================== */
+        .contenedor-grafico-svg {
+            background-color: var(--gris-fondo);
+            border: 1px solid var(--gris-borde);
+            border-radius: 8px;
+            padding: 16px;
+            position: relative;
+        }
+        .svg-canvas-control {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        
+        /* Estilos internos de líneas SVG */
+        .svg-linea-nominal { stroke: var(--negro-tecnico); stroke-width: 1.5; stroke-dasharray: 4 4; }
+        .svg-linea-alerta { stroke: var(--dorado-radproct); stroke-width: 1.5; stroke-dasharray: 6 3; }
+        .svg-linea-limite { stroke: var(--rojo-radproct); stroke-width: 2; }
+        .svg-linea-tendencia { stroke: var(--rojo-radproct); stroke-width: 2.5; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+        
+        .svg-punto-nodo { fill: var(--blanco); stroke: var(--rojo-radproct); stroke-width: 2.5; cursor: pointer; transition: var(--transicion); }
+        .svg-punto-nodo:hover { fill: var(--rojo-radproct); r: 7; }
+        .svg-punto-nodo.pt-alerta { stroke: var(--dorado-radproct); }
+        .svg-punto-nodo.pt-alerta:hover { fill: var(--dorado-radproct); }
+
+        /* Tooltip Flotante para Puntos del SVG */
+        .tooltip-grafico-flotante {
+            position: absolute;
+            background-color: var(--negro-tecnico);
+            color: var(--blanco);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            pointer-events: none;
+            display: none;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            z-index: 100;
+            line-height: 1.3;
+        }
+
+        /* ==========================================================================
+           5. COMPONENTE 4 Y 5: MOTOR DE ANÁLISIS AUTOMÁTICO Y ALERTAS
+           ========================================================================== */
+        .consola-analisis-automatica {
+            background-color: var(--negro-tecnico);
+            border-radius: 8px;
+            padding: 16px 20px;
+            color: #D3D8E0;
+            font-size: 0.9rem;
+            line-height: 1.45;
+            border-left: 5px solid var(--gris-borde);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            box-shadow: inset 0 4px 10px rgba(0,0,0,0.4);
+        }
+        .consola-analisis-automatica h4 { color: var(--blanco); text-transform: uppercase; font-size: 0.95rem; letter-spacing: 0.5px; }
+        .consola-analisis-automatica.estado-critico { border-left-color: var(--rojo-radproct); }
+
+        .bloque-notificacion-alertas {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .notificacion-item {
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            line-height: 1.3;
+            border: 1px solid transparent;
+        }
+        .notificacion-item.warn { background-color: rgba(233, 189, 43, 0.08); border-color: var(--dorado-radproct); color: #8A6900; }
+        .notificacion-item.danger { background-color: rgba(230, 56, 33, 0.08); border-color: var(--rojo-radproct); color: #5c1109; animation: sacudidaNotif 0.4s ease-in-out; }
+
+        @keyframes sacudidaNotif {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            75% { transform: translateX(4px); }
+        }
+
+        /* Visualizaciones de Soporte Avanzadas */
+        .malla-widgets-avanzados {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+        @media (max-width: 600px) { .malla-widgets-avanzados { grid-template-columns: 1fr; } }
+        
+        .widget-avanzado-item {
+            background-color: var(--gris-fondo);
+            border: 1px solid var(--gris-borde);
+            padding: 12px;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .widget-avanzado-item .lbl-w { font-size: 0.72rem; font-weight: bold; text-transform: uppercase; color: #666; }
+        .widget-avanzado-item .val-w { font-size: 1.1rem; font-weight: bold; font-family: monospace; }
+        
+        .barra-progreso-track { background: #DDDBCB; height: 8px; border-radius: 4px; overflow: hidden; position: relative; }
+        .barra-progreso-fill { height: 100%; width: 0%; transition: width 0.4s ease-out; }
+        .barra-progreso-fill.rojo { background-color: var(--rojo-radproct); }
+        .barra-progreso-fill.dorado { background-color: var(--dorado-radproct); }
+        .barra-progreso-fill.verde { background-color: var(--verde-validacion); }
+
+        /* ==========================================================================
+           6. COMPONENTE 6: PANEL DE DECISIONES SIMULADAS DEL OPR
+           ========================================================================== */
+        .bloque-pregunta-QA {
+            background-color: var(--gris-fondo);
+            border: 1px solid var(--gris-borde);
+            border-radius: 8px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .bloque-pregunta-QA h4 { font-size: 0.95rem; text-transform: uppercase; color: var(--negro-tecnico); }
+        
+        .malla-opciones-radio {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .opcion-label-radio {
+            background-color: var(--blanco);
+            border: 1px solid var(--gris-borde);
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: var(--transicion);
+        }
+        .opcion-label-radio:hover { background-color: #FAF8F5; border-color: #B2AEA7; }
+        .opcion-label-radio input { accent-color: var(--rojo-radproct); cursor: pointer; }
+
+        /* Clases de retroalimentación de respuestas */
+        .opcion-label-radio.correcta { background-color: rgba(27, 94, 32, 0.05); border-color: var(--verde-validacion); color: var(--verde-validacion); font-weight: bold; }
+        .opcion-label-radio.incorrecta { background-color: rgba(230, 56, 33, 0.05); border-color: var(--rojo-radproct); color: var(--rojo-radproct); }
+
+        .caja-explicacion-pedagogica {
+            padding: 12px 14px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            line-height: 1.4;
+            display: none;
+            background-color: var(--blanco);
+            border-left: 4px solid var(--negro-tecnico);
+        }
+
+        /* Button triggers */
+        .btn-disparador-rojo {
+            background-color: var(--rojo-radproct);
+            color: var(--blanco);
+            border: none;
+            padding: 14px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(230, 56, 33, 0.2);
+            transition: var(--transicion);
+            text-align: center;
+            width: 100%;
+        }
+        .btn-disparador-rojo:hover { background-color: #C72F1A; transform: translateY(-1px); box-shadow: 0 6px 16px rgba(230, 56, 33, 0.3); }
+
+        /* ==========================================================================
+           7. COMPONENTE 7: REPORTE DE AUDITORÍA IMPRIMIBLE
+           ========================================================================== */
+        .seccion-reporte-oculto { display: none; }
+
+        .documento-acta-impresion {
+            background-color: var(--blanco);
+            border: 2px solid var(--negro-tecnico);
+            border-radius: 4px;
+            padding: 40px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            overflow: hidden;
+            width: 100%;
+        }
+
+        /* Marca de Agua Forense */
+        .documento-acta-impresion::before {
+            content: "Radproct SAFERAY FOR ALL";
+            position: absolute;
+            font-size: 4rem;
+            font-weight: 900;
+            color: rgba(41, 43, 45, 0.02);
+            text-transform: uppercase;
+            transform: rotate(-28deg);
+            width: 140%;
+            height: 140%;
+            top: 15%;
+            left: -10%;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        .documento-acta-impresion h3 {
+            font-size: 1.3rem;
+            text-align: center;
+            border-bottom: 2px solid var(--negro-tecnico);
+            padding-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .malla-bloques-informe {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            background-color: var(--gris-fondo);
+            padding: 16px;
+            border-radius: 6px;
+            border: 1px solid var(--gris-borde);
+            font-size: 0.88rem;
+        }
+        .bloque-item-inf strong { display: block; font-size: 0.72rem; text-transform: uppercase; color: #666; }
+        .bloque-item-inf span { font-family: monospace; font-weight: bold; }
+
+        .cuadro-conclusion-reporte-final {
+            border-left: 5px solid var(--rojo-radproct);
+            background-color: var(--bg-principal);
+            padding: 14px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            line-height: 1.4;
+        }
+
+        .pie-firmas-legal {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 50px;
+            font-family: monospace;
+            font-size: 0.75rem;
+        }
+        .linea-trazado { border-top: 1px solid #000; width: 220px; text-align: center; padding-top: 4px; }
+
+        /* ==========================================================================
+           8. REGLAS EXCLUSIVAS DE MAQUETACIÓN PARA IMPRESIÓN (MEDIA PRINT)
+           ========================================================================== */
+        @media print {
+            body { background: white; padding: 0; color: black; }
+            .top-brand, .encabezado-principal, .malla-dashboard, .btn-disparador-rojo, .linea-trazado button {
+                display: none !important;
+            }
+            .seccion-reporte-oculto { display: flex !important; width: 100%; border: none; box-shadow: none; padding: 0; }
+            .documento-acta-impresion { border: none; padding: 0; }
+            .malla-bloques-informe { background-color: #F5F5F5 !important; -webkit-print-color-adjust: exact; }
+            .cuadro-conclusion-reporte-final { background-color: #EAEAEA !important; -webkit-print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="contenedor-app">
+        <span class="top-brand">Radproct | SAFERAY FOR ALL</span>
+
+        <header class="encabezado-principal">
+            <h1>LAB L — Control de Tendencia de kVp</h1>
+            <h2>Simulador de análisis OPR y aseguramiento de calidad según TECDOC-1958</h2>
+        </header>
+
+        <main class="malla-dashboard">
+            
+            <div style="display:flex; flex-direction:column; gap:24px;">
+                
+                <section class="modulo-card">
+                    <div class="titulo-modulo">1. Criterios de Tolerancia Operacional (IAEA)</div>
+                    <div class="malla-tarjetas-tecnicas">
+                        <div class="tarjeta-parametro-item">
+                            <strong>kVp Nominal</strong>
+                            <span id="p-nominal">80.0 kV</span>
+                        </div>
+                        <div class="tarjeta-parametro-item">
+                            <strong>Tolerancia Legal</strong>
+                            <span id="p-tolerancia">± 5.0 %</span>
+                        </div>
+                        <div class="tarjeta-parametro-item limite-excedido">
+                            <strong>Límite Máximo</strong>
+                            <span id="p-limite" style="color:var(--rojo-radproct);">84.0 kV</span>
+                        </div>
+                        <div class="tarjeta-parametro-item alerta-activa">
+                            <strong>Zona Alerta (80%)</strong>
+                            <span id="p-alerta" style="color:var(--dorado-radproct);">83.2 kV</span>
+                        </div>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+                        <span style="font-size:0.82rem; font-weight:bold; text-transform:uppercase; color:#666;">Estado Actual del Equipo:</span>
+                        <div class="indicador-estado-badge st-critico" id="lbl-status-equipo">Fuera de Tolerancia</div>
+                    </div>
+                </section>
+
+                <section class="modulo-card">
+                    <div class="titulo-modulo">2. Historial de Mediciones Semanales Colectadas</div>
+                    <div class="contenedor-tabla-scroll">
+                        <table class="tabla-qa-datos" id="tabla-datos-qa">
+                            <thead>
+                                <tr>
+                                    <th>Semana</th>
+                                    <th>kVp Medido</th>
+                                    <th>Desviación</th>
+                                    <th>Estado de Control</th>
+                                    <th>Observación Técnica</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:24px;">
+                
+                <section class="modulo-card" style="position:relative;">
+                    <div class="titulo-modulo">3. Curva de Tendencia y Deriva Sistemática</div>
+                    
+                    <div class="contenedor-grafico-svg">
+                        <div class="tooltip-grafico-flotante" id="tooltip-svg"></div>
+                        
+                        <svg viewBox="0 0 550 260" class="svg-canvas-control" id="svg-grafica-tendencia">
+                            <g id="svg-grupo-ejes"></g>
+                            <line x1="50" y1="50" x2="520" y2="50" class="svg-linea-limite" />
+                            <line x1="50" y1="90" x2="520" y2="90" class="svg-linea-alerta" />
+                            <line x1="50" y1="210" x2="520" y2="210" class="svg-linea-nominal" />
+                            
+                            <text x="525" y="54" font-size="9" font-weight="bold" fill="var(--rojo-radproct)">Límite (84.0)</text>
+                            <text x="525" y="94" font-size="9" font-weight="bold" fill="#A07A03">Alerta (83.2)</text>
+                            <text x="525" y="214" font-size="9" font-weight="bold" fill="var(--negro-tecnico)">Nominal (80.0)</text>
+
+                            <path id="svg-path-datos" class="svg-linea-tendencia" d="" />
+                            <g id="svg-grupo-puntos"></g>
+                        </svg>
+                    </div>
+
+                    <div class="malla-widgets-avanzados">
+                        <div class="widget-avanzado-item">
+                            <span class="lbl-w">Magnitud de Deriva</span>
+                            <span class="val-w" style="color:var(--rojo-radproct);" id="w-txt-deriva">+4.40 kV</span>
+                        </div>
+                        <div class="widget-avanzado-item">
+                            <span class="lbl-w">Pendiente Lineal (Δ)</span>
+                            <span class="val-w" id="w-txt-pendiente">0.41 / sem</span>
+                        </div>
+                        <div class="widget-avanzado-item">
+                            <span class="lbl-w">Consistencia de Deriva</span>
+                            <span class="val-w" style="color:var(--verde-validacion);">Monotónica</span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="modulo-card">
+                    <div class="titulo-modulo">4 & 5. Diagnóstico y Sistema de Alertas OPR</div>
+                    
+                    <div class="consola-analisis-automatica estado-critico">
+                        <h4>Terminal Analítica Forense:</h4>
+                        <p id="txt-consola-diagnostico">Procesando vectores cinéticos de variación del generador...</p>
+                    </div>
+
+                    <div class="bloque-notificacion-alertas" id="contenedor-notificaciones">
+                        </div>
+                </section>
+
+                <section class="modulo-card">
+                    <div class="titulo-modulo">6. Entrenamiento en Toma de Decisiones OPR</div>
+                    
+                    <div class="bloque-pregunta-QA" id="qa-bloque-1">
+                        <h4>Pregunta 1: Tras evaluar los datos, ¿qué acción técnica debió ejecutarse mandatoriamente al registrarse la Semana 9 (S9)?</h4>
+                        <div class="malla-opciones-radio">
+                            <label class="opcion-label-radio"><input type="radio" name="p1" value="A"> Ignorar la tendencia dado que el valor (83.4 kVp) aún no supera el límite legal de 84 kVp.</label>
+                            <label class="opcion-label-radio"><input type="radio" name="p1" value="B"> Suspender inmediatamente el equipo de forma definitiva y cancelar la agenda clínica de pacientes.</label>
+                            <label class="opcion-label-radio"><input type="radio" name="p1" value="C"> Reportar formalmente la tendencia de deriva al servicio técnico e incrementar la vigilancia de control de calidad.</label>
+                            <label class="opcion-label-radio"><input type="radio" name="p1" value="D"> Proceder a recalibrar por cuenta propia los potenciómetros internos del detector electrónico.</label>
+                        </div>
+                        <div class="caja-explicacion-pedagogica" id="expl-p1"></div>
+                    </div>
+
+                    <div class="bloque-pregunta-QA" id="qa-bloque-2">
+                        <h4>Pregunta 2: Ante el escenario crítico evidenciado al cierre en la Semana 12 (S12), ¿cuál es el dictamen inmediato del OPR?</h4>
+                        <div class="malla-opciones-radio">
+                            <label class="opcion-label-radio"><input type="radio" name="p2" value="A"> Continuar la operación clínica normal, aplicando un factor de corrección matemático mental en el disparo.</label>
+                            <label class="opcion-label-radio"><input type="radio" name="p2" value="B"> Programar una nueva inspección rutinaria de verificación el próximo mes para confirmar la lectura.</label>
+                            <label class="opcion-label-radio"><input type="radio" name="p2" value="C"> Suspender inmediatamente el uso del equipo, precintar el estativo y notificar de urgencia a física médica y soporte.</label>
+                            <label class="opcion-label-radio"><input type="radio" name="p2" value="D"> Recalcular el promedio ponderado de las 12 semanas para diluir el error dentro de los márgenes.</label>
+                        </div>
+                        <div class="caja-explicacion-pedagogica" id="expl-p2"></div>
+                    </div>
+                </section>
+            </div>
+
+            <button class="btn-disparador-rojo" style="grid-column: 1 / -1;" onclick="compilarYDesplegarActaOficialQA()">Firmar Acta Jurídica y Generar Informe OPR</button>
+
+            <section class="modulo-card colspan-completo seccion-reporte-oculto" id="seccion-reporte-impresion">
+                <div class="titulo-modulo">7. Reporte Técnico de No Conformidad Estructurado</div>
+                
+                <div class="documento-acta-impresion">
+                    <h3>RADPROCT | SAFERAY FOR ALL<br><span style="font-size:0.8rem; font-weight:normal; color:#444;">ACTA DE CONTROL DE CALIDAD Y SUSPENSIÓN INSTRUMENTAL (REG-QA-kVp)</span></h3>
+                    
+                    <div style="display:flex; justify-content:between; font-family:monospace; font-size:0.8rem; color:#444;">
+                        <div>CÓDIGO DE AUDITORÍA: NC-TECDOC1958-2026</div>
+                        <div style="margin-left:auto;">Fecha/Hora Emisión: <span id="rep-txt-fecha">-</span></div>
+                    </div>
+
+                    <div class="malla-bloques-informe">
+                        <div class="bloque-item-inf"><strong>Equipo Auditado:</strong> <span>Generador RX Digital Estacionario</span></div>
+                        <div class="bloque-item-inf"><strong>kVp Nominal de Prueba:</strong> <span>80.0 kVp</span></div>
+                        <div class="bloque-item-inf"><strong>Criterio Normativo:</strong> <span>OIEA TECDOC-1958 (±5%)</span></div>
+                        <div class="bloque-item-inf"><strong>Intervalo de Tolerancia:</strong> <span>76.0 kVp a 84.0 kVp</span></div>
+                        <div class="bloque-item-inf"><strong>Magnitud de Deriva (S12):</strong> <span id="rep-txt-deriva-val">-</span></div>
+                        <div class="bloque-item-inf"><strong>Pendiente de la Deriva:</strong> <span id="rep-txt-pendiente-val">-</span></div>
+                    </div>
+
+                    <p style="font-size:0.88rem; font-weight:bold; text-transform:uppercase; margin-bottom:-6px;">Historial de Trazabilidad Analizada:</p>
+                    <div id="rep-contenedor-tabla"></div>
+
+                    <div class="cuadro-conclusion-reporte-final">
+                        <strong>Dictamen Regulatorio Vinculante del Oficial de Protección Radiológica:</strong><br>
+                        <span style="font-weight:normal; font-size:0.9rem; color:#111;">
+                            Se declara formalmente el estado de **NO CONFORMIDAD CRÍTICA** para el equipo de radiodiagnóstico analizado. Los datos cooptados demuestran una deriva sistemática monotónica ascendente que vulnera los límites internacionales de seguridad del TECDOC-1958 a partir de la Semana 11. Se ordena el cese inmediato de disparos clínicos, el bloqueo físico del disyuntor del equipo y la intervención correctiva obligatoria por parte de ingeniería biomédica especializada.
+                        </span>
+                    </div>
+
+                    <div class="pie-firmas-legal">
+                        <div class="linea-trazado">Firma del Oficial OPR Auditor</div>
+                        <div class="linea-trazado" style="border-top-style:dashed;">Sello Recibo Dirección Médica</div>
+                    </div>
+
+                    <button class="btn-disparador-rojo" style="align-self:center; width:250px; background-color:var(--negro-tecnico);" onclick="window.print()">Ejecutar Impresión del Acta</button>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script>
+        // DATASET DE ENTRADA MAESTRO (MEDICIONES EXPERIMENTALES DEL ENSAYO)
+        const NOMINAL_KVP = 80.0;
+        const LIMITE_MAX = 84.0;
+        const ALERTA_MAX = 83.2;
+
+        const HISTORIAL_MEDICIONES = [
+            { sem: 1, val: 80.1 }, { sem: 2, val: 80.3 }, { sem: 3, val: 80.7 },
+            { sem: 4, val: 81.2 }, { sem: 5, val: 81.6 }, { sem: 6, val: 82.1 },
+            { sem: 7, val: 82.5 }, { sem: 8, val: 83.0 }, { sem: 9, val: 83.4 },
+            { sem: 10, val: 83.9 }, { sem: 11, val: 84.1 }, { sem: 12, val: 84.5 }
+        ];
+
+        // RESPUESTAS CORRECTAS DEL SIMULADOR PEDAGÓGICO
+        const SOLUCIONES_QA = {
+            p1: { cor: 'C', expl: "<strong>✔ CORRECTO (Vigilancia Preventiva):</strong> En la Semana 9 el valor alcanza los 83.4 kVp, ingresando formalmente a la **Zona de Alerta (≥83.2 kVp)**. Aunque legalmente está dentro del ±5%, la tendencia demuestra un desvío sistemático en progreso. Ignorarlo (A) causará un rebase del límite inminente, mientras que suspender el equipo prematuramente (B) castiga la productividad clínica sin justificación legal completa." },
+            p2: { cor: 'C', expl: "<strong>✔ CORRECTO (Cultura de la Seguridad):</strong> En la Semana 12, el equipo registra 84.5 kVp, superando el límite del **TECDOC-1958 (84.0 kVp)**. Operar bajo estas condiciones de no conformidad genera desvíos graves en el índice de exposición de la imagen, degrada el contraste clínico, induce tasas elevadas de dosis innecesarias al paciente por radiación dispersa y constituye una infracción reglamentaria pasible de sanción por el órgano regulador." }
+        };
+
+        // ELEMENTOS PRINCIPALES DEL DOM
+        const uiTablaCuerpo = document.querySelector('#tabla-datos-qa tbody');
+        const uiConsolaMsg = document.getElementById('txt-consola-diagnostico');
+        const uiNotifContenedor = document.getElementById('contenedor-notificaciones');
+        const uiStatusEquipo = document.getElementById('lbl-status-equipo');
+        const uiSvgPuntos = document.getElementById('svg-grupo-puntos');
+        const uiSvgPath = document.getElementById('svg-path-datos');
+        const uiTooltip = document.getElementById('tooltip-svg');
+
+        // ==========================================================================
+        // MOTOR DE RENDERIZADO DE TABLA Y ANÁLISIS DE TENDENCIAS
+        // ==========================================================================
+        function compilarHistorialYCalcularDesvios() {
+            uiTablaCuerpo.innerHTML = "";
+            let semAlertaDetectada = null;
+            let semLimiteDetectado = null;
+            let semDerivaInicial = null;
+
+            HISTORIAL_MEDICIONES.forEach(m => {
+                const desvioPct = ((m.val - NOMINAL_KVP) / NOMINAL_KVP) * 100;
+                
+                // Clasificación estricta de zonas de control metrológico
+                let claseFila = "";
+                let estadoTexto = "Normal";
+
+                if (m.val > LIMITE_MAX) {
+                    claseFila = "row-critica";
+                    estadoTexto = "Fuera de Tolerancia";
+                    if (!semLimiteDetectado) semLimiteDetectado = m.sem;
+                } else if (m.val >= ALERTA_MAX) {
+                    claseFila = "row-alerta";
+                    estadoTexto = "Zona de Alerta";
+                    if (!semAlertaDetectada) semAlertaDetectada = m.sem;
+                }
+
+                // Identificar analíticamente el inicio de la deriva persistente (S4 cuando supera 81 kVp de forma monotónica)
+                if (m.val > 81.0 && !semDerivaInicial) semDerivaInicial = m.sem;
+
+                // Crear fila e inyectarla en la tabla operativa
+                const fila = document.createElement('tr');
+                fila.className = claseFila;
+                fila.innerHTML = `
+                    <td><strong>Semana ${m.sem}</strong></td>
+                    <td>${m.val.toFixed(1)} kVp</td>
+                    <td>${desvioPct > 0 ? '+' : ''}${desvioPct.toFixed(2)} %</td>
+                    <td><span style="font-weight:bold;">${estadoTexto}</span></td>
+                    <td>${m.val > LIMITE_MAX ? 'Intervención inmediata requerida' : (m.val >= ALERTA_MAX ? 'Deriva crítica en evolución' : 'Parámetro controlado')}</td>
+                `;
+                uiTablaCuerpo.appendChild(fila);
+            });
+
+            // Actualizar Widgets Avanzados de Soporte
+            const desvioFinal = HISTORIAL_MEDICIONES[HISTORIAL_MEDICIONES.length - 1].val - NOMINAL_KVP;
+            document.getElementById('w-txt-deriva').textContent = `+${desvioFinal.toFixed(2)} kV`;
+            
+            // Pendiente promedio calculada (Método de tasa de cambio cruda de extremos)
+            const pendientePromedio = (HISTORIAL_MEDICIONES[HISTORIAL_MEDICIONES.length - 1].val - HISTORIAL_MEDICIONES[0].val) / (HISTORIAL_MEDICIONES.length - 1);
+            document.getElementById('w-txt-pendiente').textContent = `${pendientePromedio.toFixed(2)} kV/sem`;
+
+            // Ejecutar el motor de diagnóstico de la IA interna del OPR
+            ejecutarMotorDiagnosticoIA(semDerivaInicial, semAlertaDetectada, semLimiteDetectado);
+        }
+
+        function ejecutarMotorDiagnosticoIA(sDeriva, sAlerta, sLimite) {
+            // Escribir el dictamen forense detallado en la consola técnica negra
+            uiConsolaMsg.innerHTML = `
+                <strong>DIAGNÓSTICO AUTOMÁTICO DE CALIDAD:</strong><br>
+                Los datos analizados muestran una **deriva progresiva monotónica ascendente** compatible con una pérdida gradual de calibración en el circuito de realimentación del inversor de alta frecuencia o envejecimiento térmico del ánodo. 
+                <br><br>
+                El comportamiento sistemático inicia su pendiente de desvío visible a partir de la **Semana ${sDeriva}**, rebasando el umbral de control preventivo en la **Semana ${sAlerta}** ($83.4\,\text{kVp}$) e ingresando en condición de **No Conformidad Regulatoria** en la **Semana ${sLimite}** ($84.1\,\text{kVp}$). El equipo se encuentra inestable.
+            `;
+
+            // Inyectar notificaciones de alertas dinámicas en el HUD
+            uiNotifContenedor.innerHTML = `
+                <div class="notificacion-item warn">
+                    ⚠️ <strong>Semana ${sAlerta}:</strong> Zona de Alerta Alcanzada (${HISTORIAL_MEDICIONES[sAlerta-1].val} kVp). Criterio de acción preventiva activado.
+                </div>
+                <div class="notificacion-item danger">
+                    🚨 <strong>Semana ${sLimite}:</strong> Equipo Fuera de Tolerancia TECDOC-1958 (${HISTORIAL_MEDICIONES[sLimite-1].val} kVp). Operación clínica prohibida.
+                </div>
+            `;
+
+            // Actualizar badge superior de estatus general
+            uiStatusEquipo.className = "indicador-estado-badge劇 st-critico";
+            uiStatusEquipo.textContent = "FUERA DE TOLERANCIA";
+        }
+
+        // ==========================================================================
+        // MOTOR DE COORDENADAS Y RENDERIZADO GRÁFICO (SVG VECTOR ENGINE)
+        // ==========================================================================
+        function trazarGraficaTendenciaSVG() {
+            // Dimensiones lógicas internas del lienzo SVG: Ancho 550, Alto 260
+            // Límites del marco de datos: Eje X de 50 a 520 | Eje Y de 240 (79.0 kVp) a 30 (85.0 kVp)
+            const xMin = 50, xMax = 520;
+            const yMin = 240, yMax = 30; // Coordenadas invertidas SVG para el eje vertical
+
+            const kvpMinVal = 79.0;
+            const kvpMaxVal = 85.0;
+
+            // Función matemática local para mapear valores físicos a píxeles SVG
+            function escalarY(kvp) {
+                return yMin - ((kvp - kvpMinVal) / (kvpMaxVal - kvpMinVal)) * (yMin - yMax);
+            }
+
+            function escalarX(semana) {
+                return xMin + ((semana - 1) / (HISTORIAL_MEDICIONES.length - 1)) * (xMax - xMin);
+            }
+
+            // 1. Trazar líneas de cuadrícula verticales y etiquetas del Eje X
+            const grupoEjes = document.getElementById('svg-grupo-ejes');
+            grupoEjes.innerHTML = "";
+            
+            HISTORIAL_MEDICIONES.forEach(m => {
+                const cx = escalarX(m.sem);
+                // Líneas guía de fondo verticales
+                grupoEjes.innerHTML += `<line x1="${cx}" y1="20" x2="${cx}" y2="245" stroke="#E2DDD5" stroke-width="0.5" />`;
+                // Etiquetas del eje de semanas
+                grupoEjes.innerHTML += `<text x="${cx - 6}" y="255" font-size="9" font-weight="bold" fill="#666">S${m.sem}</text>`;
+            });
+
+            // 2. Compilar el string de coordenadas de ruta (Path)
+            let dPathString = "";
+            uiSvgPuntos.innerHTML = "";
+
+            HISTORIAL_MEDICIONES.forEach((m, idx) => {
+                const cx = escalarX(m.sem);
+                const cy = escalarY(m.val);
+
+                if (idx === 0) dPathString += `M ${cx} ${cy}`;
+                else dPathString += ` L ${cx} ${cy}`;
+
+                // Discriminar estilo del nodo según su zona metrológica
+                let claseNodo = "";
+                if(m.val >= ALERTA_MAX) claseNodo = "pt-alerta";
+
+                // Inyectar círculos interactivos en el SVG con atributos de data forense
+                const desvioPct = ((m.val - NOMINAL_KVP) / NOMINAL_KVP) * 100;
+                uiSvgPuntos.innerHTML += `
+                    <circle cx="${cx}" cy="${cy}" r="5.5" class="svg-punto-nodo ${claseNodo}" 
+                            data-sem="${m.sem}" data-val="${m.val}" data-desv="${desvioPct.toFixed(2)}"
+                            onmouseover="exponerTooltipGrafico(event)" onmouseout="ocultarTooltipGrafico()">
+                    </circle>
+                `;
+            });
+
+            uiSvgPath.setAttribute('d', dPathString);
+        }
+
+        // CONTROLADORES DE INTERACTIVIDAD MOUSE-OVER DEL SVG
+        window.exponerTooltipGrafico = function(e) {
+            const circle = e.target;
+            const sem = circle.getAttribute('data-sem');
+            const val = circle.getAttribute('data-val');
+            const desv = circle.getAttribute('data-desv');
+
+            let interpretacion = "Estatus: Conforme";
+            if(parseFloat(val) > LIMITE_MAX) interpretacion = "Estatus: ¡FUERA DE LÍMITE!";
+            else if(parseFloat(val) >= ALERTA_MAX) interpretacion = "Estatus: Zona Alerta";
+
+            uiTooltip.innerHTML = `
+                <strong>Semana ${sem}</strong><br>
+                Potencial: ${val} kVp<br>
+                Desviación: ${desv}%<br>
+                <em>${interpretacion}</em>
+            `;
+            uiTooltip.style.display = "block";
+            
+            // Posicionamiento dinámico relativo del tooltip sobre el contenedor flotante
+            const contenedorRect = circle.parentElement.parentElement.getBoundingClientRect();
+            uiTooltip.style.left = `${circle.cx.baseVal.value + 12}px`;
+            uiTooltip.style.top = `${circle.cy.baseVal.value - 20}px`;
+        };
+
+        window.ocultarTooltipGrafico = function() {
+            uiTooltip.style.display = "none";
+        };
+
+        // ==========================================================================
+        // MOTOR DE VALIDACIÓN PEDAGÓGICA Y TRIVIA TÉCNICA OPR
+        // ==========================================================================
+        function registrarManejadoresSimuladorDecisiones() {
+            const preguntasID = ['p1', 'p2'];
+
+            preguntasID.forEach(id => {
+                const opcionesInputs = document.querySelectorAll(`input[name="${id}"]`);
+                const cajaExpl = document.getElementById(`expl-${id}`);
+
+                opcionesInputs.forEach(opt => {
+                    opt.addEventListener('change', () => {
+                        // Deshabilitar el bloque temporalmente tras la elección para consolidar fijación
+                        opcionesInputs.forEach(i => i.disabled = true);
+                        
+                        const respuestaUsuario = opt.value;
+                        const solucionCorrecta = SOLUCIONES_QA[id].cor;
+
+                        if (respuestaUsuario === solucionCorrecta) {
+                            opt.parentElement.className = "opcion-label-radio correcta";
+                        } else {
+                            opt.parentElement.className = "opcion-label-radio incorrecta";
+                            // Resaltar visualmente dónde estaba la opción conforme para asegurar el aprendizaje
+                            document.querySelector(`input[name="${id}"][value="${solucionCorrecta}"]`).parentElement.className = "opcion-label-radio correcta";
+                        }
+
+                        // Exponer la justificación de física médica
+                        cajaExpl.innerHTML = SOLUCIONES_QA[id].expl;
+                        cajaExpl.style.display = "block";
+                    });
+                });
+            });
+        }
+
+        // ==========================================================================
+        // COMPILADOR DEL REPORTE TÉCNICO DE NO CONFORMIDAD IMPRIMIBLE
+        // ==========================================================================
+        function compilarYDesplegarActaOficialQA() {
+            // Validar que el alumno haya interactuado con la simulación antes de certificar el acta
+            const p1Check = document.querySelector('input[name="p1"]:checked');
+            const p2Check = document.querySelector('input[name="p2"]:checked');
+
+            if (!p1Check || !p2Check) {
+                alert("EVALUACIÓN INCOMPLETA: Debe resolver los dos casos prácticos de toma de decisiones del OPR en la columna derecha antes de firmar y emitir el acta reglamentaria.");
+                return;
+            }
+
+            // Clonar y reestructurar de forma limpia la tabla semanal histórica para el cuerpo del acta
+            const uiClonTabla = document.getElementById('tabla-datos-qa').cloneNode(true);
+            uiClonTabla.removeAttribute('id'); // Evitar duplicidad de selectores
+            
+            // Estampar parámetros clave en el visor de impresión
+            document.getElementById('rep-txt-fecha').textContent = new Date().toLocaleString('es-ES');
+            document.getElementById('rep-txt-deriva-val').textContent = document.getElementById('w-txt-deriva').textContent;
+            document.getElementById('rep-txt-pendiente-val').textContent = document.getElementById('w-txt-pendiente').textContent;
+
+            const contenedorTablaReporte = document.getElementById('rep-contenedor-tabla');
+            contenedorTablaReporte.innerHTML = "";
+            contenedorTablaReporte.appendChild(uiClonTabla);
+
+            // Exponer la interfaz del reporte e inducir scroll adaptativo
+            const panelReporte = document.getElementById('seccion-reporte-impresion');
+            panelReporte.style.display = "flex";
+            window.scrollTo({ top: panelReporte.offsetTop - 20, behavior: 'smooth' });
+        }
+
+        // PROGRAMA CENTRAL DE ENTRADA (BOOTSTRAP INITIALIZATION)
+        function ejecutarLaboratorioTendencias() {
+            compilarHistorialYCalcularDesvios();
+            trazarGraficaTendenciaSVG();
+            registrarManejadoresSimuladorDecisiones();
+        }
+
+        document.addEventListener('DOMContentLoaded', ejecutarLaboratorioTendencias);
+    </script>
+</body>
+</html>

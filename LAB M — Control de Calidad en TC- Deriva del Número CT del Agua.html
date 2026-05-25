@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LAB M — Control de Calidad en TC: Deriva del Número CT del Agua</title>
+    <style>
+        /* ==========================================================================
+           1. MANUAL DE ESTILO E IDENTIDAD VISUAL RADPROCT (ESTILO HOSPITAL QA)
+           ========================================================================== */
+        :root {
+            --bg-principal: #F6F4F1;
+            --rojo-radproct: #E63821;
+            --dorado-radproct: #E9BD2B;
+            --negro-tecnico: #292B2D;
+            --verde-validacion: #1B5E20;
+            --blanco: #FFFFFF;
+            --gris-borde: #DEDAD3;
+            --gris-fondo: #FAF9F7;
+            --transicion: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --sombra-suave: 0 4px 12px rgba(41, 43, 45, 0.04);
+            --sombra-elegante: 0 10px 25px rgba(41, 43, 45, 0.06);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Calibri', 'Segoe UI', sans-serif;
+            background-color: var(--bg-principal);
+            color: var(--negro-tecnico);
+            min-height: 100vh;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .contenedor-app {
+            max-width: 1440px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .top-brand {
+            color: var(--rojo-radproct);
+            font-size: 0.85rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: -14px;
+            align-self: flex-start;
+        }
+
+        .encabezado-principal {
+            background-color: var(--blanco);
+            border-radius: 12px;
+            padding: 24px 30px;
+            box-shadow: var(--sombra-suave);
+            border-left: 6px solid var(--rojo-radproct);
+            border-bottom: 2px solid var(--dorado-radproct);
+        }
+
+        .encabezado-principal h1 {
+            font-size: 1.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: -0.5px;
+        }
+
+        .encabezado-principal h2 {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 2px;
+        }
+
+        /* Tabs de Navegación Casos Avanzados */
+        .contenedor-tabs-navegacion {
+            display: flex;
+            gap: 10px;
+            border-bottom: 2px solid var(--gris-borde);
+            padding-bottom: 2px;
+        }
+
+        .btn-tab-nav {
+            background: none;
+            border: none;
+            padding: 10px 20px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            cursor: pointer;
+            color: #666;
+            transition: var(--transicion);
+            border-bottom: 3px solid transparent;
+        }
+        .btn-tab-nav:hover { color: var(--negro-tecnico); }
+        .btn-tab-nav.activo { color: var(--rojo-radproct); border-bottom-color: var(--rojo-radproct); }
+
+        .seccion-tab-contenido { display: none; flex-direction: column; gap: 24px; }
+        .seccion-tab-contenido.activo { display: flex; }
+
+        /* Malla Grid Dashboard */
+        .malla-dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 24px;
+        }
+        @media (max-width: 1200px) { .malla-dashboard { grid-template-columns: 1fr; } }
+
+        .modulo-card {
+            background-color: var(--blanco);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: var(--sombra-elegante);
+            border: 1px solid var(--gris-borde);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .modulo-card.colspan-2 { grid-column: 1 / -1; }
+        @media (max-width: 1200px) { .modulo-card.colspan-2 { grid-column: auto; } }
+
+        .titulo-modulo {
+            font-size: 1.15rem;
+            text-transform: uppercase;
+            font-weight: bold;
+            letter-spacing: 0.3px;
+            border-bottom: 2px solid var(--bg-principal);
+            padding-bottom: 8px;
+            color: var(--negro-tecnico);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* ==========================================================================
+           2. COMPONENTE 1: PANEL TÉCNICO INICIAL
+           ========================================================================== */
+        .malla-tarjetas-parametros {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 12px;
+        }
+        .tarjeta-param-item {
+            background-color: var(--gris-fondo);
+            border: 1px solid var(--gris-borde);
+            border-radius: 8px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .tarjeta-param-item strong { font-size: 0.72rem; text-transform: uppercase; color: #666; }
+        .tarjeta-param-item span { font-family: monospace; font-size: 1.25rem; font-weight: bold; }
+
+        .badge-alerta-linea {
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            text-align: center;
+            color: var(--blanco);
+        }
+        .bg-ok { background-color: var(--verde-validacion); box-shadow: 0 0 10px rgba(27,94,32,0.15); }
+        .bg-alerta { background-color: var(--dorado-radproct); color: var(--negro-tecnico); box-shadow: 0 0 10px rgba(233,189,43,0.15); }
+        .bg-critico { background-color: var(--rojo-radproct); box-shadow: 0 0 15px rgba(230,56,33,0.3); animation: pulseCritico 1s infinite alternate; }
+
+        @keyframes pulseCritico {
+            0% { box-shadow: 0 0 4px var(--rojo-radproct); }
+            100% { box-shadow: 0 0 16px var(--rojo-radproct); }
+        }
+
+        /* ==========================================================================
+           3. COMPONENTE 2: TABLA DE SEGUIMIENTO DIARIO
+           ========================================================================== */
+        .tabla-contenedor-scroll {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid var(--gris-borde);
+            border-radius: 8px;
+        }
+        .tabla-qa-clinico {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88rem;
+            text-align: left;
+        }
+        .tabla-qa-clinico th, .tabla-qa-clinico td { padding: 10px 12px; border-bottom: 1px solid var(--gris-borde); }
+        .tabla-qa-clinico th { background: var(--bg-principal); font-weight: bold; text-transform: uppercase; font-size: 0.75rem; position: sticky; top: 0; z-index: 5; }
+        
+        .row-alerta { background-color: rgba(233, 189, 43, 0.08) !important; color: #8A6900; font-weight: 600; }
+        .row-critica { background-color: rgba(230, 56, 33, 0.06) !important; color: var(--rojo-radproct); font-weight: 600; }
+
+        /* ==========================================================================
+           4. COMPONENTE 3: GRÁFICA DE DERIVA (SVG)
+           ========================================================================== */
+        .contenedor-canvas-grafico {
+            background-color: var(--gris-fondo);
+            border: 1px solid var(--gris-borde);
+            border-radius: 8px;
+            padding: 16px;
+            position: relative;
+        }
+        .svg-grafica-objeto { width: 100%; height: auto; display: block; }
+        
+        /* Estilos de líneas SVG */
+        .svg-nominal { stroke: var(--negro-tecnico); stroke-width: 1.5; stroke-dasharray: 4 4; }
+        .svg-alerta-line { stroke: var(--dorado-radproct); stroke-width: 1.5; stroke-dasharray: 6 3; }
+        .svg-limite-line { stroke: var(--rojo-radproct); stroke-width: 2; }
+        .svg-ruta-datos { stroke: var(--rojo-radproct); stroke-width: 2.5; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+        
+        .svg-nodo-punto { fill: var(--blanco); stroke: var(--rojo-radproct); stroke-width: 2.5; cursor: pointer; transition: var(--transicion); }
+        .svg-nodo-punto:hover { fill: var(--rojo-radproct); r: 7; }
+        .svg-nodo-punto.nd-alerta { stroke: var(--dorado-radproct); }
+        .svg-nodo-punto.nd-alerta:hover { fill: var(--dorado-radproct); }
+
+        /* Tooltip flotante */
+        .tooltip-flotante {
+            position: absolute;
+            background-color: var(--negro-tecnico);
+            color: var(--blanco);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            pointer-events: none;
+            display: none;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            z-index: 100;
+            line-height: 1.3;
+        }
+
+        /* ==========================================================================
+           5. COMPONENTE 4: MOTOR AUTOMÁTICO DE ANÁLISIS (CONSOLA NEGRA)
+           ========================================================================== */
+        .consola-tecnica-negra {
+            background-color: var(--negro-tecnico);
+            border-radius: 8px;
+            padding: 18px 22px;
+            color: #BAC2CC;
+            font-size: 0.9rem;
+            line-height: 1.45;
+            border-left: 5px solid var(--rojo-radproct);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            box-shadow: inset 0 4px 10px rgba(0,0,0,0.5);
+        }
+        .consola-tecnica-negra h4 { color: var(--blanco); text-transform: uppercase; font-size: 0.95rem; letter-spacing: 0.5px; }
+
+        /* ==========================================================================
+           6. COMPONENTE 5: SIMULADOR CLÍNICO DIAGNÓSTICO (VÍSCERAS INTERACTIVAS)
+           ========================================================================== */
+        .panel-esquema-higado {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 16px;
+            background-color: var(--gris-fondo);
+            border: 1px solid var(--gris-borde);
+            border-radius: 8px;
+            padding: 16px;
+        }
+        @media (max-width: 500px) { .panel-esquema-higado { grid-template-columns: 1fr; } }
+
+        .grafico-representativo-organo {
+            background-color: #E2DDD5;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+            position: relative;
+            min-height: 140px;
+        }
+        .silueta-higado-svg { width: 90px; height: 90px; transition: var(--transicion); }
+
+        /* Escala analítica visual */
+        .barra-escala-uh-track { background: #CCC9BF; height: 12px; border-radius: 6px; position: relative; margin: 10px 0; overflow: hidden; }
+        .barra-escala-uh-fill { height: 100%; width: 0%; transition: var(--transicion); background-color: var(--negro-tecnico); }
+        .barra-escala-uh-marcador { position: absolute; top: -4px; width: 4px; height: 20px; background-color: var(--rojo-radproct); transition: var(--transicion); }
+
+        /* ==========================================================================
+           7. COMPONENTE 6: PANEL DE DECISIONES INTERACTIVAS OPR
+           ========================================================================== */
+        .bloque-pregunta-simulador {
+            background-color: var(--gris-fondo);
+            border: 1px solid var(--gris-borde);
+            border-radius: 8px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .bloque-pregunta-simulador h4 { font-size: 0.95rem; text-transform: uppercase; color: var(--negro-tecnico); }
+        
+        .malla-opciones-bloque { display: flex; flex-direction: column; gap: 8px; }
+        
+        .opcion-control-label {
+            background-color: var(--blanco);
+            border: 1px solid var(--gris-borde);
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: var(--transicion);
+        }
+        .opcion-control-label:hover { background-color: #FAF8F5; border-color: #B2AEA7; }
+        .opcion-control-label input { accent-color: var(--rojo-radproct); cursor: pointer; }
+
+        .opcion-control-label.correcta { background-color: rgba(27, 94, 32, 0.05); border-color: var(--verde-validacion); color: var(--verde-validacion); font-weight: bold; }
+        .opcion-control-label.incorrecta { background-color: rgba(230, 56, 33, 0.05); border-color: var(--rojo-radproct); color: var(--rojo-radproct); }
+
+        .caja-pedagogica-explicacion {
+            padding: 12px 14px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            line-height: 1.4;
+            display: none;
+            background-color: var(--blanco);
+            border-left: 4px solid var(--negro-tecnico);
+        }
+
+        /* ==========================================================================
+           8. COMPONENTE 7: SISTEMA DE COMUNICACIÓN CLÍNICA (INTERFAZ CHAT)
+           ========================================================================== */
+        .caja-chat-hospitalario {
+            border: 1px solid var(--gris-borde);
+            border-radius: 8px;
+            background-color: var(--gris-fondo);
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .burbuja-mensaje-interfaz {
+            background-color: var(--blanco);
+            border: 1px solid var(--gris-borde);
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            line-height: 1.4;
+            border-left: 4px solid var(--dorado-radproct);
+        }
+        .malla-badges-clinicos { display: flex; flex-wrap: wrap; gap: 8px; }
+        .badge-clinico-tag { background: #E2DDD5; padding: 4px 10px; border-radius: 4px; font-size: 0.78rem; font-weight: bold; color: var(--negro-tecnico); }
+
+        /* Botones de acción central */
+        .btn-disparador-radproct {
+            background-color: var(--rojo-radproct);
+            color: var(--blanco);
+            border: none;
+            padding: 14px 28px;
+            font-size: 1rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(230, 56, 33, 0.2);
+            transition: var(--transicion);
+            text-align: center;
+        }
+        .btn-disparador-radproct:hover { background-color: #C72F1A; transform: translateY(-1px); box-shadow: 0 6px 16px rgba(230, 56, 33, 0.3); }
+
+        /* ==========================================================================
+           9. COMPONENTE 8: GENERADOR DE INFORME IMPRIMIBLE (REPORTE FORENSE)
+           ========================================================================== */
+        .seccion-reporte-oculto { display: none; }
+
+        .documento-acta-impresion {
+            background-color: var(--blanco);
+            border: 2px solid var(--negro-tecnico);
+            border-radius: 4px;
+            padding: 40px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            overflow: hidden;
+            width: 100%;
+        }
+
+        /* Marca de Agua Forense */
+        .documento-acta-impresion::before {
+            content: "Radproct SAFERAY FOR ALL";
+            position: absolute;
+            font-size: 4.2rem;
+            font-weight: 900;
+            color: rgba(41, 43, 45, 0.02);
+            text-transform: uppercase;
+            transform: rotate(-28deg);
+            width: 140%;
+            height: 140%;
+            top: 15%;
+            left: -10%;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        .documento-acta-impresion h3 {
+            font-size: 1.3rem;
+            text-align: center;
+            border-bottom: 2px solid var(--negro-tecnico);
+            padding-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .malla-bloques-informe {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            background-color: var(--gris-fondo);
+            padding: 16px;
+            border-radius: 6px;
+            border: 1px solid var(--gris-borde);
+            font-size: 0.88rem;
+        }
+        .bloque-item-inf strong { display: block; font-size: 0.72rem; text-transform: uppercase; color: #666; }
+        .bloque-item-inf span { font-family: monospace; font-weight: bold; }
+
+        .cuadro-conclusion-reporte-final {
+            border-left: 5px solid var(--rojo-radproct);
+            background-color: var(--bg-principal);
+            padding: 14px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            line-height: 1.4;
+        }
+
+        .pie-firmas-legal {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 50px;
+            font-family: monospace;
+            font-size: 0.75rem;
+        }
+        .linea-trazado { border-top: 1px solid #000; width: 220px; text-align: center; padding-top: 4px; }
+
+        /* ==========================================================================
+           10. HOJA DE ESTILOS CSS EXCLUSIVA PARA IMPRESIÓN (MEDIA PRINT)
+           ========================================================================== */
+        @media print {
+            body { background: white; padding: 0; color: black; }
+            .top-brand, .encabezado-principal, .contenedor-tabs-navegacion, .malla-dashboard, .btn-disparador-radproct, .documento-acta-impresion button {
+                display: none !important;
+            }
+            .seccion-reporte-oculto { display: flex !important; width: 100%; border: none; box-shadow: none; padding: 0; }
+            .documento-acta-impresion { border: none; padding: 0; }
+            .malla-bloques-informe { background-color: #F5F5F5 !important; -webkit-print-color-adjust: exact; }
+            .cuadro-conclusion-reporte-final { background-color: #EAEAEA !important; -webkit-print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="contenedor-app">
+        <span class="top-brand">Radproct | SAFERAY FOR ALL</span>
+
+        <header class="encabezado-principal">
+            <h1>LAB M — Deriva del Número CT del Agua</h1>
+            <h2>Simulador de decisiones OPR e interpretación clínica en Tomografía Computarizada</h2>
+        </header>
+
+        <nav class="contenedor-tabs-navegacion">
+            <button class="btn-tab-nav activo" data-tab="principal">Escenario Clínico Principal</button>
+            <button class="btn-tab-nav" data-tab="avanzados" id="tab-trigger-avanzado">9. Casos Clínicos Avanzados</button>
+        </nav>
+
+        <div class="seccion-tab-contenido activo" id="tab-principal">
+            <main class="malla-dashboard">
+                
+                <div style="display:flex; flex-direction:column; gap:24px;">
+                    
+                    <section class="modulo-card">
+                        <div class="titulo-modulo">1. Estado de Tolerancia Metrológica (IAEA)</div>
+                        <div class="malla-tarjetas-parametros">
+                            <div class="tarjeta-param-item">
+                                <strong>Valor Esperado</strong>
+                                <span style="color:var(--negro-tecnico);">0.0 UH</span>
+                            </div>
+                            <div class="tarjeta-param-item">
+                                <strong>Tolerancia Legal</strong>
+                                <span style="color:var(--rojo-radproct);">± 4.0 UH</span>
+                            </div>
+                            <div class="tarjeta-param-item">
+                                <strong>Desviación Max</strong>
+                                <span style="color:var(--rojo-radproct);" id="txt-desv-max">+10.0 UH</span>
+                            </div>
+                            <div class="tarjeta-param-item">
+                                <strong>Tendencia</strong>
+                                <span style="color:#A88103;">Ascendente</span>
+                            </div>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+                            <span style="font-size:0.82rem; font-weight:bold; text-transform:uppercase; color:#666;">Dictamen de Seguridad Operativa:</span>
+                            <div class="badge-alerta-linea bg-critico" id="lbl-estado-sistema">Suspensión Obligatoria</div>
+                        </div>
+                    </section>
+
+                    <section class="modulo-card">
+                        <div class="titulo-modulo">2. Historial de Registro Diario (20 Días QA)</div>
+                        <div class="tabla-contenedor-scroll">
+                            <table class="tabla-qa-clinico" id="tabla-datos-diarios">
+                                <thead>
+                                    <tr>
+                                        <th>Día</th>
+                                        <th>Número CT H<sub>2</sub>O</th>
+                                        <th>Desviación</th>
+                                        <th>Estado Técnico</th>
+                                        <th>Interpretación Metrológica</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="modulo-card">
+                        <div class="titulo-modulo">7. Interfaz de Notificación Hospitalaria (PACS/RIS)</div>
+                        <div class="caja-chat-hospitalario">
+                            <div style="font-size:0.75rem; font-weight:bold; color:#666; text-transform:uppercase;">Mensaje Automatizado Emitido al Radiólogo JUR:</div>
+                            <div class="burbuja-mensaje-interfaz" id="txt-notif-radiologo">
+                                Generando alerta de sesgo absoluto...
+                            </div>
+                            <div style="font-size:0.78rem; font-weight:bold; color:var(--negro-tecnico); margin-top:4px;">Criterios y Estudios Clínicos Comprometidos a Revisión Obligatoria:</div>
+                            <div class="malla-badges-clinicos">
+                                <div class="badge-clinico-tag">Esteatosis Hepática Absoluta</div>
+                                <div class="badge-clinico-tag">Score Calcio Coronario</div>
+                                <div class="badge-clinico-tag">Diferenciación Quiste/Sólido</div>
+                                <div class="badge-clinico-tag">Atenuación Lesiones Hipodensas</div>
+                                <div class="badge-clinico-tag">Tejido Adiposo Ganglionar</div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <div style="display:flex; flex-direction:column; gap:24px;">
+                    
+                    <section class="modulo-card">
+                        <div class="titulo-modulo">3. Gráfica Vectorial de Variación Sistemática</div>
+                        <div class="contenedor-canvas-grafico">
+                            <div class="tooltip-flotante" id="tooltip-svg"></div>
+                            <svg viewBox="0 0 540 260" class="svg-grafica-objeto" id="svg-lienzo-deriva">
+                                <g id="svg-g-ejes"></g>
+                                <line x1="45" y1="50" x2="500" y2="50" class="svg-limite-line" />
+                                <line x1="45" y1="130" x2="500" y2="130" class="svg-nominal" />
+                                <line x1="45" y1="210" x2="500" y2="210" class="svg-limite-line" />
+                                
+                                <text x="504" y="54" font-size="9" font-weight="bold" fill="var(--rojo-radproct)">Límite (+4 UH)</text>
+                                <text x="504" y="134" font-size="9" font-weight="bold" fill="var(--negro-tecnico)">Nominal (0 UH)</text>
+                                <text x="504" y="214" font-size="9" font-weight="bold" fill="var(--rojo-radproct)">Límite (-4 UH)</text>
+
+                                <path id="svg-path-deriva" class="svg-ruta-datos" d="" />
+                                <g id="svg-g-puntos"></g>
+                            </svg>
+                        </div>
+                    </section>
+
+                    <section class="modulo-card">
+                        <div class="titulo-modulo">4. Diagnóstico Automatizado de Estabilidad</div>
+                        <div class="consola-tecnica-negra">
+                            <h4>Auditoría de Algoritmo de Reconstrucción:</h4>
+                            <p id="txt-analisis-consola">Procesando matriz cronológica de calibración...</p>
+                        </div>
+                    </section>
+
+                    <section class="modulo-card">
+                        <div class="titulo-modulo">5. Impacto en Diagnóstico Clínico Real</div>
+                        <div class="panel-esquema-higado">
+                            <div class="grafico-representativo-organo">
+                                <svg class="silueta-higado-svg" id="higado-visual-svg" viewBox="0 0 24 24" fill="#A52A2A"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+                                <div style="font-size:0.75rem; font-weight:bold; margin-top:8px; text-transform:uppercase;" id="lbl-higado-txt">Hígado Evaluado</div>
+                            </div>
+                            <div style="display:flex; flex-direction:column; gap:6px; justify-content:center;">
+                                <div style="font-size:0.85rem;"><strong>Caso del Turno (Día 15):</strong> Radiólogo reporta hallazgo de parénquima hepático con una densidad de <span style="font-weight:bold; color:var(--rojo-radproct);">70 UH</span> interpretado como <em>"Esteatosis Leve"</em>.</div>
+                                
+                                <div class="barra-escala-uh-track">
+                                    <div class="barra-escala-uh-fill" id="w-barra-uh"></div>
+                                    <div class="barra-escala-uh-marcador" id="w-marcador-uh"></div>
+                                </div>
+                                
+                                <div style="font-size:0.85rem; background:#FFF; padding:6px; border-radius:4px; border:1px solid var(--gris-borde);" id="txt-desglose-higado">
+                                    Calculando sesgo absoluto...
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="modulo-card">
+                        <div class="titulo-modulo">6. Entrenamiento en Decisiones Críticas OPR</div>
+                        
+                        <div class="bloque-pregunta-simulador" id="qa-bloque-1">
+                            <h4>Pregunta 1: Según el análisis de datos y la norma TECDOC-1958 §4, ¿en qué día debió suspenderse obligatoriamente la operación del tomógrafo?</h4>
+                            <div class="malla-opciones-bloque">
+                                <label class="opcion-label-radio"><input type="radio" name="p1" value="D8"> Día 8 (+3 UH) - Al observarse un crecimiento lineal constante.</label>
+                                <label class="opcion-label-radio"><input type="radio" name="p1" value="D10"> Día 10 (+5 UH) - Al registrarse el primer rebase fuera de la tolerancia de ±4 UH.</label>
+                                <label class="opcion-label-radio"><input type="radio" name="p1" value="D12"> Día 12 (+6 UH) - Al confirmarse de forma reproducible la tendencia.</label>
+                                <label class="opcion-label-radio"><input type="radio" name="p1" value="D15"> Día 15 (+7 UH) - Cuando el radiólogo reporta la primera discordancia clínica.</label>
+                            </div>
+                            <div class="caja-pedagogica-explicacion" id="expl-p1"></div>
+                        </div>
+
+                        <div class="bloque-pregunta-simulador" id="qa-bloque-2">
+                            <h4>Pregunta 2: Ante una deriva progresiva sistemática en los controles diarios de UH, ¿cuál es el canal de notificación inmediato del OPR?</h4>
+                            <div class="malla-opciones-bloque">
+                                <label class="opcion-label-radio"><input type="radio" name="p2" value="A"> Esperar una semana para acumular suficientes registros y descartar ruido estadístico.</label>
+                                <label class="opcion-label-radio"><input type="radio" name="p2" value="B"> Repetir la medición únicamente cuando la agenda de pacientes del servicio disminuya.</label>
+                                <label class="opcion-label-radio"><input type="radio" name="p2" value="C"> Notificar formalmente al físico médico encargado del aseguramiento de calidad del centro.</label>
+                                <label class="opcion-label-radio"><input type="radio" name="p2" value="D"> Ignorar la deriva mientras el cuerpo de radiólogos no visualice artefactos en las imágenes.</label>
+                            </div>
+                            <div class="caja-pedagogica-explicacion" id="expl-p2"></div>
+                        </div>
+                    </section>
+
+                </div>
+
+                <button class="btn-disparador-radproct colspan-2" onclick="compilarYDesplegarInformeForense()">Firmar Documentación y Emitir Informe OPR Oficial</button>
+
+                <section class="modulo-card colspan-2 seccion-reporte-oculto" id="seccion-reporte-impresion">
+                    <div class="titulo-modulo">8. Acta de No Conformidad Registrada Formal (F-QA-TC)</div>
+                    <div class="documento-acta-impresion">
+                        <h3>RADPROCT | SAFERAY FOR ALL<br><span style="font-size:0.8rem; font-weight:normal; color:#444;">ACTA AUDITORÍA DE CALIDAD Y PARADA TÉCNICA DE TOMOGRAFÍA</span></h3>
+                        
+                        <div style="display:flex; justify-content:space-between; font-family:monospace; font-size:0.82rem; color:#444;">
+                            <div>REGISTRO ARCHIVO: NC-1958-TC-04</div>
+                            <div>Fecha/Hora Sistema: <span id="rep-txt-fecha">-</span></div>
+                        </div>
+
+                        <div class="malla-bloques-informe">
+                            <div class="bloque-item-inf"><strong>Equipo Evaluado:</strong> <span>Tomógrafo Computarizado Multicorte (TC)</span></div>
+                            <div class="bloque-item-inf"><strong>Prueba Crítica:</strong> <span>Número CT del Agua (Línea Base)</span></div>
+                            <div class="bloque-item-inf"><strong>Tolerancia Legal:</strong> <span>± 4.0 UH (IAEA TECDOC-1958)</span></div>
+                            <div class="bloque-item-inf"><strong>Día Crítico Parada:</strong> <span style="color:var(--rojo-radproct);">Día 10 (+5.0 UH)</span></div>
+                            <div class="bloque-item-inf"><strong>Sesgo Máximo Registrado:</strong> <span id="rep-txt-sesgo-max">-</span></div>
+                            <div class="bloque-item-inf"><strong>Impacto Clínico Declarado:</strong> <span>Desviación del Umbral Absoluto Diagnóstico</span></div>
+                        </div>
+
+                        <div class="cuadro-conclusion-reporte-final">
+                            <strong>Dictamen de Parada y Conclusión Operacional del OPR Auditor:</strong><br>
+                            <span style="font-weight:normal; font-size:0.9rem; color:#111;">
+                                Se dictamina formalmente la condición de **NO CONFORME CRÍTICO** para el sistema de tomografía computarizada a partir del Día 10 del seguimiento. Los datos analizados demuestran un desvío sistemático progresivo del número CT del agua que excede el límite internacional reglamentario. Operar bajo este escenario induce falsos diagnósticos clínicos de esteatosis y clasificaciones erróneas de score de calcio. Se ratifica la orden de suspensión de escaneos y se solicita calibración correctiva inmediata de la matriz del detector.
+                            </span>
+                        </div>
+
+                        <div class="pie-firmas-legal">
+                            <div class="linea-trazado">Firma del Oficial OPR Inspector</div>
+                            <div class="linea-trazado" style="border-top-style:dashed;">Sello Recibo Física Médica</div>
+                        </div>
+
+                        <button class="btn-disparador-radproct" style="align-self:center; width:260px; background-color:var(--negro-tecnico);" onclick="window.print()">Imprimir Acta de Parada Técnica</button>
+                    </div>
+                </section>
+            </main>
+        </div>
+
+        <div class="seccion-tab-contenido" id="tab-avanzados">
+            <main style="display:flex; flex-direction:column; gap:24px;">
+                
+                <section class="modulo-card">
+                    <div class="titulo-modulo">9. Variante A: Score de Calcio Coronario Estocástico</div>
+                    <div style="font-size:0.95rem; line-height:1.45;">
+                        <p><strong>Escenario Dinámico:</strong> Un paciente cursa con un depósito calcificado real en las arterias coronarias cuya densidad física exacta es de <strong>125 UH</strong>. Debido a la deriva instrumental del tomógrafo en el Día 15 (sesgo de +7 UH), el valor absoluto reconstruido en la estación de postprocesamiento se registra como <strong>132 UH</strong>.</p>
+                        <br>
+                        <div class="consola-tecnica-negra" style="background:#FAF9F7; border-left-color:var(--dorado-radproct); color:var(--negro-tecnico); box-shadow:none;">
+                            <strong>¿Qué consecuencia clínica y operativa desencadena este desvío de lectura?</strong>
+                            <p style="font-size:0.88rem; margin-top:4px; color:#333;">
+                                El Score de Calcio Coronario utiliza el algoritmo de Agatston, el cual estratifica el riesgo cardiovascular según umbrales estrictos de atenuación: el primer nivel inicia exactamente en **130 UH**. El sesgo metrológico de +7 UH provocado por la falta de calibración eleva artificialmente al paciente a una categoría de riesgo superior (falso positivo de calcificación severa). Esto altera la conducta farmacológica, induce ansiedad y puede desencadenar una cascada de estudios invasivos innecesarios (como cateterismos o angiografías) exponiendo al paciente a riesgos clínicos injustificados.
+                            </p>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="modulo-card">
+                    <div class="titulo-modulo">9. Variante B: La Falacia de la Autocorrección Instrumental</div>
+                    <div class="bloque-pregunta-simulador">
+                        <h4>Escenario Técnico: Al registrar los controles se evidencia que el Día 16 el valor disminuye a +6 UH y el Día 17 baja a +7 UH (tras haber tocado techos superiores). El tecnólogo a cargo argumenta: <em>«No hay que llamar a ingeniería ni parar la agenda, el tomógrafo se está corrigiendo solo debido a la estabilización térmica del tubo»</em>. Como Oficial de Protección Radiológica, ¿es correcto reanudar la operación diagnóstica?</h4>
+                        <br>
+                        <div class="malla-opciones-bloque">
+                            <label class="opcion-label-radio" id="lbl-vb-no"><input type="radio" name="p3" value="NO"> <strong>NO:</strong> El tomógrafo debe permanecer suspendido. La oscilación errática confirma inestabilidad del sistema y la calibración legal está violada.</label>
+                            <label class="opcion-label-radio" id="lbl-vb-si"><input type="radio" name="p3" value="SI"> <strong>SÍ:</strong> Se puede operar siempre que el valor muestre un vector descendente hacia la línea cero.</label>
+                        </div>
+                        <br>
+                        <div class="caja-pedagogica-explicacion" id="expl-p3" style="border-left-color:var(--rojo-radproct);">
+                            <strong>RETROALIMENTACIÓN DE FISICA MÉDICA CRÍTICA:</strong> El tomógrafo **NO** puede ser reanudado. Los detectores de TC de estado sólido experimentan derivas térmicas o fallos en los fotodiodos que provocan fluctuaciones erráticas. Que el valor fluctúe entre +6 UH y +7 UH no significa una "autocorrección", sino que el tomógrafo sigue estando muy por encima de la tolerancia máxima de **±4 UH**. El tomógrafo permanecerá fuera de línea de forma mandatoria hasta que el físico médico ejecute una recalibración completa y emita una autorización escrita.
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+
+    </div>
+
+    <script>
+        // DATASET CRONOLÓGICO MAESTRO DE CONTROL DE CALIDAD (20 DÍAS)
+        const VALOR_NOMINAL = 0.0;
+        const TOLERANCIA_MAX = 4.0;
+        const UMBRAL_ALERTA = 3.0;
+
+        const REGISTROS_DIARIOS = [
+            { dia: 1, val: -1 }, { dia: 2, val: 0 }, { dia: 3, val: 1 }, { dia: 4, val: 1 },
+            { dia: 5, val: 2 },  { dia: 6, val: 2 }, { dia: 7, val: 3 }, { dia: 8, val: 3 },
+            { dia: 9, val: 4 },  { dia: 10, val: 5 },{ dia: 11, val: 5 },{ dia: 12, val: 6 },
+            { dia: 13, val: 6 }, { dia: 14, val: 7 },{ dia: 15, val: 7 },{ dia: 16, val: 6 },
+            { dia: 17, val: 7 }, { dia: 18, val: 8 },{ dia: 19, val: 8 },{ dia: 20, val: 10 }
+        ];
+
+        // RETROALIMENTACIÓN DE LAS EVALUACIONES PEDAGÓGICAS
+        const SOLUCIONES_SIMULADOR = {
+            p1: {
+                cor: "D10",
+                expl: "<strong>✔ CORRECTO (IAEA TECDOC-1958 §4):</strong> El tomógrafo debió suspenderse inmediatamente el **Día 10**, momento exacto en el que el valor CT del agua alcanzó **+5 UH**, quebrantando de forma oficial el límite reglamentario de ±4 UH. Esperar al Día 12 o Día 15 constituye una mala práctica regulatoria grave que vicia e invalida la legalidad de los estudios diagnósticos realizados en ese intervalo."
+            },
+            p2: {
+                cor: "C",
+                expl: "<strong>✔ CORRECTO (Canal de Trazabilidad):</strong> El OPR debe comunicar de inmediato el desvío sistemático al **físico médico**. El físico médico es el profesional cualificado para analizar el software de calibración geométrica, verificar los perfiles de ruido y reajustar los coeficientes de atenuación lineal en las tablas de reconstrucción del tomógrafo."
+            }
+        };
+
+        // ELEMENTOS PRINCIPALES DEL DOM
+        const uiTablaCuerpo = document.querySelector('#tabla-datos-diarios tbody');
+        const uiConsolaMsg = document.getElementById('txt-analisis-consola');
+        const uiNotifRadiologo = document.getElementById('txt-notif-radiologo');
+        const uiTooltip = document.getElementById('tooltip-svg');
+        const uiSvgPuntos = document.getElementById('svg-g-puntos');
+        const uiSvgPath = document.getElementById('svg-path-deriva');
+
+        // ==========================================================================
+        // COMPONENTE 1: INTERPRETACIÓN DE DATOS Y ENTRADA DE TABLA
+        // ==========================================================================
+        function compilarTablaSeguimientoQA() {
+            uiTablaCuerpo.innerHTML = "";
+            let diaPrimerRebase = null;
+
+            REGISTROS_DIARIOS.forEach(r => {
+                const desviacion = r.val - VALOR_NOMINAL;
+                let claseFila = "";
+                let estadoTexto = "Conforme";
+                let interpretacion = "Línea base controlada dentro de norma";
+
+                // Evaluar límites estocásticos para asignación de color corporativo
+                if (Math.abs(r.val) > TOLERANCIA_MAX) {
+                    claseFila = "row-critica";
+                    estadoTexto = "Fuera de Tolerancia";
+                    interpretacion = "Incumplimiento normativo. Suspensión inmediata.";
+                    if (!diaPrimerRebase) diaPrimerRebase = r.dia;
+                } else if (Math.abs(r.val) >= UMBRAL_ALERTA) {
+                    claseFila = "row-alerta";
+                    estadoTexto = "Zona de Alerta";
+                    interpretacion = "Deriva sistemática activa. Monitorear de cerca.";
+                }
+
+                const fila = document.createElement('tr');
+                fila.className = claseFila;
+                fila.innerHTML = `
+                    <td><strong>Día ${r.dia}</strong></td>
+                    <td>${r.val > 0 ? '+' : ''}${r.val}.0 UH</td>
+                    <td>${desviacion > 0 ? '+' : ''}${desviacion}.0 UH</td>
+                    <td><span style="font-weight:bold;">${estadoTexto}</span></td>
+                    <td>${interpretacion}</td>
+                `;
+                uiTablaCuerpo.appendChild(fila);
+            });
+
+            // Forzar disparo del motor automático de análisis analítico
+            ejecutarMotorAnalisisAutomatico(diaPrimerRebase);
+        }
+
+        // ==========================================================================
+        // COMPONENTE 4 Y 7: MOTOR AUTOMÁTICO DE ANÁLISIS E INTERFAZ CHAT
+        // ==========================================================================
+        function ejecutarMotorAnalisisAutomatico(diaSuspension) {
+            // Diagnóstico técnico detallado en la consola médica
+            uiConsolaMsg.innerHTML = `
+                <strong>ALERTAS ALGORITMO DETECTADAS:</strong><br>
+                La deriva progresiva observada es compatible con una **pérdida gradual de calibración del sistema de reconstrucción** o deriva térmica del sistema detector multicanal. 
+                <br><br>
+                El motor identifica una tasa de desvío monotónica sistemática. Límite de parada técnica quebrado el **Día ${diaSuspension}** al registrarse $+5\,\text{UH}$ (Umbral límite: $\pm 4\,\text{UH}$). **ACCIÓN EXIGIDA:** Detener escaneos clínicos de manera inmediata. No reanudar turnos sin recalibración física completa del aire/agua.
+            `;
+
+            // Rellenar de forma automatizada la burbuja de intercomunicación clínica del PACS
+            uiNotifRadiologo.innerHTML = `
+                <strong>[ALERTA PACS DE INCUMPLIMIENTO METROLÓGICO]</strong><br>
+                Se identificó una deriva progresiva del número CT del agua evidenciada entre los días 10 y 20 de la auditoría física, acumulando un sesgo absoluto de **+5 UH a +10 UH**. Se recomienda de manera vinculante a todo el cuerpo médico radiólogo proceder con la **revisión retrospectiva obligatoria** de todos los estudios de tejido blando y densitometría orgánica dependientes de valores absolutos de Unidades Hounsfield (UH) realizados en esta ventana temporal.
+            `;
+        }
+
+        // ==========================================================================
+        // COMPONENTE 3: MOTOR GRÁFICO VECTORIAL (SVG ENGINE)
+        // ==========================================================================
+        function renderizarCurvaSVG() {
+            // Dimensiones internas de trazado: Ancho 500, Alto de 20 (para +12 UH) a 220 (para -6 UH)
+            // Cero UH centrado de forma exacta en Y = 130 píxeles
+            const xMin = 45, xMax = 500;
+            const yZero = 130;
+            const factorEscalaY = 10; // 10 píxeles por cada Unidad Hounsfield (UH)
+
+            function calcularCoordenadas(dia, val) {
+                const cx = xMin + ((dia - 1) / (REGISTROS_DIARIOS.length - 1)) * (xMax - xMin);
+                const cy = yZero - (val * factorEscalaY);
+                return { cx, cy };
+            }
+
+            // Inyectar líneas guía verticales para los 20 días
+            const gEjes = document.getElementById('svg-g-ejes');
+            gEjes.innerHTML = "";
+            for (let i = 1; i <= 20; i++) {
+                const coords = calcularCoordenadas(i, 0);
+                gEjes.innerHTML += `<line x1="${coords.cx}" y1="20" x2="${coords.cx}" y2="230" stroke="#E2DDD5" stroke-width="0.5" />`;
+                if(i % 2 === 0 || i === 1) {
+                    gEjes.innerHTML += `<text x="${coords.cx - 5}" y="244" font-size="9" fill="#666" font-weight="bold">D${i}</text>`;
+                }
+            }
+
+            // Construcción geométrica del string de ruta (Path) y sus nodos
+            let dStringPath = "";
+            uiSvgPuntos.innerHTML = "";
+
+            REGISTROS_DIARIOS.forEach((r, index) => {
+                const { cx, cy } = calcularCoordenadas(r.dia, r.val);
+
+                if (index === 0) dStringPath += `M ${cx} ${cy}`;
+                else dStringPath += ` L ${cx} ${cy}`;
+
+                let claseNodo = "";
+                if(Math.abs(r.val) > TOLERANCIA_MAX) claseNodo = "";
+                else if(Math.abs(r.val) >= UMBRAL_ALERTA) claseNodo = "nd-alerta";
+
+                uiSvgPuntos.innerHTML += `
+                    <circle cx="${cx}" cy="${cy}" r="5.5" class="svg-nodo-punto ${claseNodo}"
+                            data-dia="${r.dia}" data-val="${r.val}"
+                            onmouseover="mostrarTooltipNodo(event)" onmouseout="ocultarTooltipNodo()">
+                    </circle>
+                `;
+            });
+
+            uiSvgPath.setAttribute('d', dStringPath);
+        }
+
+        // CONTROLADORES EVENTOS MOUSE-OVER DEL SVG NATIVO
+        window.mostrarTooltipNodo = function(e) {
+            const circle = e.target;
+            const dia = circle.getAttribute('data-dia');
+            const val = parseInt(circle.getAttribute('data-val'));
+
+            let diagnostico = "Estatus: Conforme";
+            if (Math.abs(val) > TOLERANCIA_MAX) diagnostico = "Dictamen: ¡FUERA DE LÍMITE!";
+            else if (Math.abs(val) >= UMBRAL_ALERTA) diagnostico = "Dictamen: Zona Alerta";
+
+            uiTooltip.innerHTML = `
+                <strong>Día ${dia}</strong><br>
+                Valor: ${val > 0 ? '+' : ''}${val}.0 UH<br>
+                Desviación: ${val}.0 UH<br>
+                <em>${diagnostico}</em>
+            `;
+            uiTooltip.style.display = "block";
+            uiTooltip.style.left = `${circle.cx.baseVal.value + 12}px`;
+            uiTooltip.style.top = `${circle.cy.baseVal.value - 20}px`;
+        };
+
+        window.ocultarTooltipNodo = function() { uiTooltip.style.display = "none"; };
+
+        // ==========================================================================
+        // COMPONENTE 5: SIMULADOR CLÍNICO DIAGNÓSTICO (DINÁMICA DE HÍGADO)
+        // ==========================================================================
+        function calcularImpactoClinicoHigado() {
+            // Caso Día 15: Número CT medido del agua es +7 UH
+            const valAguaD15 = REGISTROS_DIARIOS.find(r => r.dia === 15).val; 
+            const valReportadoHigado = 70;
+            
+            // Mitigación y cálculo del valor real sustraído de la deriva instrumental
+            const valRealHigado = valReportadoHigado - valAguaD15;
+
+            // Renderizar datos en el text block analítico
+            document.getElementById('txt-desglose-higado').innerHTML = `
+                • Valor Reportado: <strong>${valReportadoHigado} UH</strong> (Esteatosis Leve)<br>
+                • Sesgo Instrumental (Agua): <strong>+${valAguaD15} UH</strong><br>
+                • Valor Real Corregido: <strong style="color:var(--verde-validacion);">${valRealHigado} UH</strong>
+            `;
+
+            // Modelar la barra analítica gráfica del UI
+            // Mapeo visual considerando que un hígado normal oscila entre 50 y 70 UH
+            const fillWidth = (valRealHigado / 80) * 100;
+            document.getElementById('w-barra-uh').style.width = `${Math.min(100, fillWidth)}%`;
+            document.getElementById('w-barra-uh').style.backgroundColor = "var(--verde-validacion)";
+            document.getElementById('w-marcador-uh').style.left = `${(valReportadoHigado / 80) * 100}%`;
+
+            // Cambiar color o estado hepático de forma interactiva
+            const svgHigado = document.getElementById('higado-visual-svg');
+            const txtHigado = document.getElementById('lbl-higado-txt');
+            
+            svgHigado.style.fill = "var(--verde-validacion)"; // Parénquima sano corregido
+            txtHigado.textContent = "Hígado Sano Corregido";
+            txtHigado.style.color = "var(--verde-validacion)";
+        }
+
+        // ==========================================================================
+        // COMPONENTE 6: PANEL DE EVALUACIÓN PROCEDIMENTAL (PREGUNTAS INTERACTIVAS)
+        // ==========================================================================
+        function configurarTriviaInteractivaOPR() {
+            // Configurar Pregunta 1
+            const opcionesP1 = document.querySelectorAll('input[name="p1"]');
+            const explP1 = document.getElementById('expl-p1');
+            opcionesP1.forEach(opt => {
+                opt.addEventListener('change', () => {
+                    opcionesP1.forEach(i => i.disabled = true);
+                    if (opt.value === SOLUCIONES_SIMULADOR.p1.cor) {
+                        opt.parentElement.className = "opcion-control-label correcta";
+                    } else {
+                        opt.parentElement.className = "opcion-control-label incorrecta";
+                        document.querySelector('input[name="p1"][value="D10"]').parentElement.className = "opcion-control-label correcta";
+                    }
+                    explP1.innerHTML = SOLUCIONES_SIMULADOR.p1.expl;
+                    explP1.style.display = "block";
+                });
+            });
+
+            // Configurar Pregunta 2
+            const opcionesP2 = document.querySelectorAll('input[name="p2"]');
+            const explP2 = document.getElementById('expl-p2');
+            opcionesP2.forEach(opt => {
+                opt.addEventListener('change', () => {
+                    opcionesP2.forEach(i => i.disabled = true);
+                    if (opt.value === SOLUCIONES_SIMULADOR.p2.cor) {
+                        opt.parentElement.className = "opcion-control-label correcta";
+                    } else {
+                        opt.parentElement.className = "opcion-control-label incorrecta";
+                        document.querySelector('input[name="p2"][value="C"]').parentElement.className = "opcion-control-label correcta";
+                    }
+                    explP2.innerHTML = SOLUCIONES_SIMULADOR.p2.expl;
+                    explP2.style.display = "block";
+                });
+            });
+
+            // Configurar Caso Avanzado Variante B
+            const opcionesP3 = document.querySelectorAll('input[name="p3"]');
+            const explP3 = document.getElementById('expl-p3');
+            opcionesP3.forEach(opt => {
+                opt.addEventListener('change', () => {
+                    opcionesP3.forEach(i => i.disabled = true);
+                    if(opt.value === "NO") {
+                        document.getElementById('lbl-vb-no').className = "opcion-control-label correcta";
+                    } else {
+                        document.getElementById('lbl-vb-si').className = "opcion-control-label incorrecta";
+                        document.getElementById('lbl-vb-no').className = "opcion-control-label correcta";
+                    }
+                    explP3.style.display = "block";
+                });
+            });
+        }
+
+        // ==========================================================================
+        // COMPONENTE 8: GENERADOR DE INFORME TÉCNICO DE NO CONFORME
+        // ==========================================================================
+        function compilarYDesplegarInformeForense() {
+            // Control obligatorio: verificar que el alumno haya contestado las preguntas básicas antes de visar el acta
+            const chkP1 = document.querySelector('input[name="p1"]:checked');
+            const chkP2 = document.querySelector('input[name="p2"]:checked');
+
+            if(!chkP1 || !chkP2) {
+                alert("EVALUACIÓN INCOMPLETA: Debe resolver los casos de análisis procedimental del panel 6 antes de firmar el informe legal de parada.");
+                return;
+            }
+
+            // Llenar campos dinámicos en el reporte de impresión
+            document.getElementById('rep-txt-fecha').textContent = new Date().toLocaleString('es-ES');
+            document.getElementById('rep-txt-sesgo-max').textContent = "+10.0 UH (Día 20)";
+
+            // Exponer la vista de impresión e inducir scroll adaptativo
+            const panelReporte = document.getElementById('seccion-reporte-impresion');
+            panelReporte.style.display = "flex";
+            window.scrollTo({ top: panelReporte.offsetTop - 20, behavior: 'smooth' });
+        }
+
+        // ==========================================================================
+        // SISTEMA DE RUTEO TABS (NAVEGACIÓN INTERFACES)
+        // ==========================================================================
+        function inicializarControlNavegacionTabs() {
+            const botones = document.querySelectorAll('.btn-tab-nav');
+            botones.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    botones.forEach(b => b.classList.remove('activo'));
+                    document.querySelectorAll('.seccion-tab-contenido').forEach(tab => tab.classList.remove('activo'));
+
+                    btn.classList.add('activo');
+                    document.getElementById(`tab-${btn.dataset.tab}`).classList.add('activo');
+                });
+            });
+        }
+
+        // PROGRAMA CENTRAL DE ENTRADA (BOOTSTRAP INITIALIZATION)
+        function ejecutarLaboratorioM() {
+            inicializarControlNavegacionTabs();
+            compilarTablaSeguimientoQA();
+            renderizarCurvaSVG();
+            calcularImpactoClinicoHigado();
+            configurarTriviaInteractivaOPR();
+        }
+
+        document.addEventListener('DOMContentLoaded', ejecutarLaboratorioM);
+    </script>
+</body>
+</html>
